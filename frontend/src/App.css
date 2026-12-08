@@ -1,0 +1,112 @@
+#root {
+  min-height: 100vh;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.top-bar {
+  align-items: center;
+  border-bottom: 1px solid #e8e9ed;
+  display: flex;
+  height: 72px;
+  justify-content: space-between;
+  padding: 0 clamp(24px, 6vw, 88px);
+}
+
+.brand {
+  align-items: center;
+  color: #20232b;
+  display: inline-flex;
+  font-size: 15px;
+  font-weight: 650;
+  gap: 11px;
+  text-decoration: none;
+}
+
+.brand-mark {
+  align-items: center;
+  background: #3157c8;
+  border-radius: 9px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 14px;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+}
+
+.environment-label {
+  background: #f0f3fb;
+  border-radius: 999px;
+  color: #465781;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+}
+
+.welcome {
+  margin: 0 auto;
+  max-width: 720px;
+  padding: clamp(88px, 15vh, 156px) 24px 80px;
+}
+
+.eyebrow {
+  color: #3157c8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin: 0 0 18px;
+}
+
+h1 {
+  color: #20232b;
+  font-size: clamp(38px, 7vw, 58px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  margin: 0;
+  max-width: 600px;
+}
+
+.intro {
+  color: #666d7c;
+  font-size: 17px;
+  line-height: 1.6;
+  margin: 20px 0 36px;
+  max-width: 510px;
+}
+
+.backend-card {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e8e9ed;
+  border-radius: 12px;
+  box-shadow: 0 8px 26px rgb(26 36 65 / 5%);
+  display: flex;
+  gap: 14px;
+  max-width: 380px;
+  padding: 18px 20px;
+}
+
+.status-dot {
+  background: #3157c8;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #eef2ff;
+  flex: 0 0 8px;
+  height: 8px;
+  margin: 0 3px;
+}
+
+.backend-title {
+  color: #333946;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 5px;
+}
+
+.backend-card code {
+  color: #6b7280;
+  font-size: 12px;
+}
