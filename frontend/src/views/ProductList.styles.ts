@@ -75,6 +75,12 @@ export const TableCard = styled(Role.section)`
   overflow: hidden;
 `;
 
+export const RequestMessage = styled(Role.div)`
+  color: #697181;
+  font-size: 14px;
+  padding: 32px 20px;
+`;
+
 export const TableScroll = styled(Role.div)`
   overflow-x: auto;
 `;
@@ -137,11 +143,21 @@ export const CategoryPath = styled(TableCell)`
   min-width: 230px;
 `;
 
-export const StatusBadge = styled(Role.span)<{ $status: ProductStatus }>`
+export const UnavailableValue = styled(TableCell)`
+  color: #9298a4;
+`;
+
+export const StatusBadge = styled(Role.span)<{ $status?: ProductStatus }>`
   align-items: center;
-  background: ${({ $status }) => ($status === "ACTIVE" ? "#eaf6ef" : "#f1f2f5")};
+  background: ${({ $status }) =>
+    $status === "ACTIVE" ? "#eaf6ef" : "#f1f2f5"};
   border-radius: 999px;
-  color: ${({ $status }) => ($status === "ACTIVE" ? "#287044" : "#626a79")};
+  color: ${({ $status }) =>
+    $status === "ACTIVE"
+      ? "#287044"
+      : $status === "DRAFT"
+        ? "#626a79"
+        : "#7a8190"};
   display: inline-flex;
   font-size: 11px;
   font-weight: 650;
@@ -154,18 +170,6 @@ export const StatusIndicator = styled(Role.span)`
   border-radius: 50%;
   height: 6px;
   width: 6px;
-`;
-
-export const CompletionValue = styled(Role.span)<{ $complete: boolean }>`
-  color: ${({ $complete }) => ($complete ? "#287044" : "#444b58")};
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-`;
-
-export const CompletionLabel = styled(Role.span)`
-  color: #8a909d;
-  font-size: 11px;
-  font-weight: 400;
 `;
 
 export const ModifiedDate = styled(TableCell)`

@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "inputs": {
     "src/gen": {
-      "hash": "5653cd8fe2addce79fedf7e44a7e840cd0c68ba6f9cb017f611dbf5b545ef2ff",
+      "hash": "9ea2c9c67c3ddd8688b5716f13e13e25349b7f62bfafe13776efc747c4a9085f",
       "sources": [
         "../backend/openapi/openapi.yaml"
       ]
@@ -53,6 +53,10 @@
       "source": "891dfeeb58f7be2e71ba890e2fade7cb229a883f655dbede0025312bdd881ba9",
       "output": "d9307fe692e55bedc7961c48638c99e27f97e72e74e7e40519d0d4cec261c17d"
     },
+    "src/gen/.kubb/withQueryKey.ts": {
+      "source": "8c67c2d91ab68e12fa4236b3b8e0b40203116b2db59401c6cc7f42f5818dec0f",
+      "output": "c3e6f89d85e9d2a6d3ca00ef1e300f63f3c3da57bda342bf42f255194afe7126"
+    },
     "src/gen/clients/getAllProducts.ts": {
       "source": "937a0945048653981cefea5b24237b8e95f7c1af3b594d4cf48203acb8544a77",
       "output": "bb3dac9ddb42c39cfb126aa7152c7ce13f418fdd557436cefba552b28cd1ff37"
@@ -62,12 +66,12 @@
       "output": "912cdaa8237c940a0c61c396d6543f07186d6ff324ec3828e9e129568465974c"
     },
     "src/gen/hooks/index.ts": {
-      "source": "2c85838a8ace75d5fb624fcd6ef66d874dc37c5b93005f5af429b55f027b4b7c",
-      "output": "967732832fc6ec00003c3c2c71ec8e0f29e7374e09f9df2a62bb21c54556b7fd"
+      "source": "5cb93014414190ec77cb106bc7d0566004adb127b4038412a847f392e185a287",
+      "output": "2686ca037c5effabbe6258e27abf05f91ea87250bc84d57b08daf9c95163585d"
     },
     "src/gen/hooks/useGetAllProducts.ts": {
-      "source": "6214d49b538bab53aa1a8bb7a55c9a77b5460ecf89f2c1f780a33b455e272cd9",
-      "output": "57b1a8cfb122465f23d456bf8b0203f1c240bb1d2de94f9c24fcb7a51bb43102"
+      "source": "9d36269ebab7a23801a800a96a87c8463237a90a3cc4811ac32c785df1d5c7ab",
+      "output": "117a21ba5f8e46741a423a912db5e78b6dbce8c4cd424c3b07859c44c0287c8f"
     },
     "src/gen/types/Product.ts": {
       "source": "3b04dc4150582f4ab7f66dab65080bb5c7b0c58abc43e43dfff588798058c2d6",

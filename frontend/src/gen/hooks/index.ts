@@ -1,1 +1,1 @@
-export { getAllProductsQueryKey, getAllProductsQueryOptions } from './useGetAllProducts'
+export { getAllProductsQueryKey, getAllProductsQueryOptions, useGetAllProducts } from './useGetAllProducts'

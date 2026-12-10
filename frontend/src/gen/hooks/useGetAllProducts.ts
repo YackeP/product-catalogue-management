@@ -5,8 +5,10 @@
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
 import type { Product } from '../types/Product'
+import type { QueryKey, QueryClient, QueryObserverOptions, UseQueryResult } from '@tanstack/react-query'
+import { withQueryKey } from '../.kubb/withQueryKey'
 import { getAllProducts } from '../clients/getAllProducts'
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 type GetAllProductsStatus200 = Product[]
 
@@ -22,4 +24,25 @@ export function getAllProductsQueryOptions(config: Partial<Omit<RequestConfig, '
       return getAllProducts({ ...config, signal: config.signal ?? signal, throwOnError: true }).unwrap()
    },
   })
+}
+
+/**
+ * `GET /api/products`
+ * @summary List all products
+ */
+export function useGetAllProducts<TData = GetAllProductsStatus200, TQueryData = GetAllProductsStatus200, TQueryKey extends QueryKey = GetAllProductsQueryKey>(options: {
+  query?: Partial<QueryObserverOptions<GetAllProductsStatus200, ResponseErrorConfig<Error>, TData, TQueryData, TQueryKey>> & { client?: QueryClient },
+  client?: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'cookies' | 'url' | 'throwOnError'>>
+} = {}) {
+  const { query: queryConfig = {}, client: config = {} } = options ?? {}
+  const { client: queryClient, ...resolvedOptions } = queryConfig
+  const queryKey = resolvedOptions?.queryKey ?? getAllProductsQueryKey()
+
+  const queryResult = useQuery({
+   ...getAllProductsQueryOptions(config),
+   ...resolvedOptions,
+   queryKey,
+  } as unknown as QueryObserverOptions, queryClient) as UseQueryResult<TData, ResponseErrorConfig<Error>> & { queryKey: TQueryKey }
+
+  return withQueryKey(queryResult, queryKey as TQueryKey)
 }

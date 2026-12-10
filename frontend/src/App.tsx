@@ -18,7 +18,7 @@ function App() {
             <BrandMark aria-hidden="true">P</BrandMark>
             Product Catalogue
           </Brand>
-          <EnvironmentLabel>Local demo</EnvironmentLabel>
+          <EnvironmentLabel>Product API</EnvironmentLabel>
         </TopBar>
         <ProductList />
       </AppShell>

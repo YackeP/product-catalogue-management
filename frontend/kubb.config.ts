@@ -9,5 +9,5 @@ export default defineConfig({
     path: './src/gen',
     clean: true,
   },
-  plugins: [pluginAxios(), pluginReactQuery(), pluginTs()],
+  plugins: [pluginAxios(), pluginReactQuery({ hooks: true }), pluginTs()],
 })
