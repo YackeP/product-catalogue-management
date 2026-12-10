@@ -28,6 +28,22 @@ Przykładowe pobranie danych:
 curl http://localhost:8080/api/products
 ```
 
+## OpenAPI
+
+Dokument OpenAPI jest generowany na podstawie kontrolerów i modeli backendu. Podczas działania aplikacji jest dostępny w formacie YAML pod adresem:
+
+```text
+http://localhost:8080/v3/api-docs.yaml
+```
+
+Aby wygenerować plik dla innych narzędzi, uruchom z katalogu `backend/`:
+
+```bash
+./gradlew generateOpenApiDocs
+```
+
+Zadanie tymczasowo uruchamia aplikację, pobiera z niej dokument OpenAPI i kończy jej działanie. Plik wynikowy zapisuje w `backend/openapi/openapi.yaml`.
+
 ## Źródło danych
 
 Przy każdym uruchomieniu aplikacja tworzy nową bazę w pamięci i ładuje 20 przykładowych produktów, jeśli baza jest pusta.

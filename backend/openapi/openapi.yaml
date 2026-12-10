@@ -1,0 +1,47 @@
+openapi: 3.1.0
+info:
+  title: Product Catalogue API
+  description: REST API for managing the product catalogue.
+  version: v1
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+tags:
+- name: Products
+  description: Product catalogue operations
+paths:
+  /api/products:
+    get:
+      tags:
+      - Products
+      summary: List all products
+      operationId: getAllProducts
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+components:
+  schemas:
+    Product:
+      type: object
+      properties:
+        ean:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - ACTIVE
+        id:
+          type: integer
+          format: int64
+        lastModifiedAt:
+          type: string
+          format: date-time
