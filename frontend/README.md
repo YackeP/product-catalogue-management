@@ -1,32 +1,34 @@
-# Product Catalogue frontend
+# Frontend katalogu produktów
 
-React, TypeScript, and Vite frontend for the local product catalogue service.
-Use Node.js 26.
+Frontend katalogu produktów zbudowany w React, TypeScript i Vite.
 
-## Run locally
+## Instalacja
 
-Start the Spring Boot backend from the repository root:
+Wymagana wersja Node.js: 26.
 
 ```sh
-cd backend
-./gradlew bootRun
+npm install
 ```
 
-In another terminal, start the frontend:
+## Uruchamianie lokalne
+
+Jeśli backend nie jest uruchomiony, uruchom go, według instrukcji w README.md w jego katalogu.
+
+
+
+W drugim terminalu uruchom frontend:
 
 ```sh
-cd frontend
-npm install
 npm run dev
 ```
 
-The Vite development server proxies requests under `/api` to
-`http://localhost:8080`. Use relative URLs such as `/api/products` in frontend
-requests.
+Żądania z prefiksem `/api` są przekazywane do backendu działającego pod
+`http://localhost:8080`.
 
-## Available scripts
+## Dostępne polecenia
 
-- `npm run dev` starts the development server.
-- `npm run build` type-checks and creates a production build in `dist/`.
-- `npm run lint` runs Oxlint.
-- `npm run preview` serves the production build locally.
+- `npm run dev` uruchamia serwer deweloperski.
+- `npm run build` sprawdza typy i tworzy wersję produkcyjną w katalogu `dist/`.
+- `npm run lint` uruchamia Oxlint.
+- `npm run preview` lokalnie udostępnia wersję produkcyjną.
+
