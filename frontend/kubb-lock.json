@@ -1,0 +1,81 @@
+{
+  "lockfileVersion": 1,
+  "inputs": {
+    "src/gen": {
+      "hash": "5653cd8fe2addce79fedf7e44a7e840cd0c68ba6f9cb017f611dbf5b545ef2ff",
+      "sources": [
+        "../backend/openapi/openapi.yaml"
+      ]
+    }
+  },
+  "files": {
+    "src/gen/.kubb/auth.ts": {
+      "source": "5a9f613ef5bbef0606396a92a0b95daf125e7f5330a01d3652c9cb2b5dd8a1c9",
+      "output": "5c6028d46a485a3879bfb45bb16a3b9ff98b2a7f59e3fa1917542562a0425b34"
+    },
+    "src/gen/.kubb/client.ts": {
+      "source": "8ef569795ce80579b08253a0c0bc6b69b09f57b7254b001e7341252cadbfa3cb",
+      "output": "a6a8ca6ab1a8be753caacfd1724ff7632cca19fe4769702b9ed18ea006f779a2"
+    },
+    "src/gen/.kubb/config.ts": {
+      "source": "14ce1bb74912ec8363ecd2c8c53c91751b59f5408c107e8ad4d3998ec58a5a22",
+      "output": "1aea82dfbc631b2026f0d025f1600ce574b34196d9c6a5e6847dc545385a21d7"
+    },
+    "src/gen/.kubb/core.ts": {
+      "source": "baa877bf0d3ffb2e7646b7ce14cf82dd7c7d0b4a14d763a02da4de51c3f66b2f",
+      "output": "4fcdac2bd09c37ad69bb75e6d717cdedc4462f806f6b7a3d190348f5c318de12"
+    },
+    "src/gen/.kubb/mediaTypes.ts": {
+      "source": "ed4fdd9e186fd29aec0cc3593907b3078ee272ab2e2359fa541353df5b200fb8",
+      "output": "9f8a79be36149d25306b1826e4d63a286120cd01738df97c9de6a7126e45be1c"
+    },
+    "src/gen/.kubb/retry.ts": {
+      "source": "be0328b82225593af47ba7bced5f6689b346cdbd3201187c830df6749fafeee0",
+      "output": "d254e8dd621ac53233cb1c41fa0c1b17cc7276e8756437a4d313cc123ba0f2b4"
+    },
+    "src/gen/.kubb/serializers.ts": {
+      "source": "cadd8471b1434c93978ae30987f3115be4d78b7d33a031cea9a71305b0baf2dd",
+      "output": "5efa7d998d67f19662c72c12fdeff527231133f0cbebdea8050df3de7f1c245e"
+    },
+    "src/gen/.kubb/serializers/path.ts": {
+      "source": "a4b22f7235c3d86fe456a1c22b9c1bb498a550ee365c7485e4ee5edb950b0a86",
+      "output": "ce589bf98bc43a94632bea3f2f43e8db650ffcda2e6e2fa33d6a1415d677a020"
+    },
+    "src/gen/.kubb/serializers/query.ts": {
+      "source": "51854b1abd847bd77f1554ff7015ee6b636ffe03bb0f3629cb715b9caa500d27",
+      "output": "ca92fba814bc63ce7331c5a3cfba01cd987b46c22f70c849d60a710a7d8f859a"
+    },
+    "src/gen/.kubb/standardSchema.ts": {
+      "source": "54dc00c98eff1279aae087236d94e8389737176a3b655d0548ca58f90b20ddda",
+      "output": "ad30140d6ca9f564ef43d83ab2a03b797e3b1b173c403b62bd31a0b180123f95"
+    },
+    "src/gen/.kubb/types.ts": {
+      "source": "891dfeeb58f7be2e71ba890e2fade7cb229a883f655dbede0025312bdd881ba9",
+      "output": "d9307fe692e55bedc7961c48638c99e27f97e72e74e7e40519d0d4cec261c17d"
+    },
+    "src/gen/clients/getAllProducts.ts": {
+      "source": "937a0945048653981cefea5b24237b8e95f7c1af3b594d4cf48203acb8544a77",
+      "output": "bb3dac9ddb42c39cfb126aa7152c7ce13f418fdd557436cefba552b28cd1ff37"
+    },
+    "src/gen/clients/index.ts": {
+      "source": "834e977d17b58dbf083802016f807b767f9813ee721aebbee19353ef2df4bbe8",
+      "output": "912cdaa8237c940a0c61c396d6543f07186d6ff324ec3828e9e129568465974c"
+    },
+    "src/gen/hooks/index.ts": {
+      "source": "2c85838a8ace75d5fb624fcd6ef66d874dc37c5b93005f5af429b55f027b4b7c",
+      "output": "967732832fc6ec00003c3c2c71ec8e0f29e7374e09f9df2a62bb21c54556b7fd"
+    },
+    "src/gen/hooks/useGetAllProducts.ts": {
+      "source": "6214d49b538bab53aa1a8bb7a55c9a77b5460ecf89f2c1f780a33b455e272cd9",
+      "output": "57b1a8cfb122465f23d456bf8b0203f1c240bb1d2de94f9c24fcb7a51bb43102"
+    },
+    "src/gen/types/Product.ts": {
+      "source": "3b04dc4150582f4ab7f66dab65080bb5c7b0c58abc43e43dfff588798058c2d6",
+      "output": "4fb976c81e638e3dba1bc2e021b0b65684a8d623fe2b586612cbbc31ed0d84ad"
+    },
+    "src/gen/types/index.ts": {
+      "source": "73350ccd305a56cf13ed445c73a448664b2e6ed55abb2ecbdf02513e55a9e670",
+      "output": "476056109ab542e10cf9a2d3d0f0fe4bdc501b2fabb62a835457d1ed036af584"
+    }
+  }
+}
