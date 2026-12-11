@@ -2,7 +2,7 @@
 
 ## Cel
 
-Zapewnić przewidywalną obsługę sytuacji, w których ten sam zasób edytuje kilku użytkowników jednocześnie.
+Zapewnić przewidywalną obsługę sytuacji, w których ten sam zasób edytuje kilku użytkowników jednocześnie. Dodanie obsługi edycji wielu encji.
 
 ## Zakres
 
@@ -10,6 +10,7 @@ Zapewnić przewidywalną obsługę sytuacji, w których ten sam zasób edytuje k
 - Powiadamianie użytkownika o utracie aktualności formularza.
 - Powtórzenie operacji po stronie backendu albo komunikat o jej odrzuceniu.
 - Masowa edycja produktów
+- Paginacja produktów
 - Testy konfliktów edycji oraz ponawiania lub odrzucania zmian.
 
 ## Poza zakresem

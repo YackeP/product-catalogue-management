@@ -7,7 +7,7 @@ Przygotować projekt do łatwego uruchomienia lokalnego i prezentacji w pełnym,
 ## Zakres
 
 - Jedno polecenie uruchamiające wszystkie wymagane serwisy.
-- Lokalna baza danych zamiast wyłącznie pamięci aplikacji.
+- Lokalna baza danych zamiast H2.
 - Początkowe dane demonstracyjne.
 - Instrukcja uruchomienia i testowania.
 - Finalne README opisujące decyzje, uproszczenia i dalsze kroki.

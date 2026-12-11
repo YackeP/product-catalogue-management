@@ -25,11 +25,11 @@
 
 ## Pamięć robocza — bieżący etap
 
-- **Etap:** 1 — Szkielet aplikacji
-- **Specyfikacja:** [STAGE_1.md](../docs/development_plan/STAGE_1.md)
+- **Etap:** 3 — Edycja współbieżna
+- **Specyfikacja:** [STAGE_3.md](../docs/development_plan/STAGE_3.md)
 - **Status:** aktywny
-- **Aktualny cel:** uruchomić prosty backend i frontend oraz wybrać podstawowe technologie i sposób uruchamiania.
-- **Aktywne elementy:** REST API z listą produktów, model kategorii, jeden widok listy produktów, README komponentów i skrypty uruchomieniowe.
-- **Poza zakresem:** atrybuty, słowniki, edycja produktów i kategorii, przypisywanie produktów oraz drzewo kategorii.
+- **Aktualny cel:** zapewnić przewidywalną obsługę równoczesnej edycji tych samych zasobów przez wielu użytkowników.
+- **Aktywne elementy:** wykrywanie konfliktów edycji, informowanie o nieaktualności formularza, ponawianie lub odrzucanie operacji, masowa edycja produktów, paginacja produktów oraz testy konfliktów i obsługi ponowień lub odrzuceń.
+- **Poza zakresem:** zaawansowana synchronizacja w czasie rzeczywistym oraz automatyczne rozwiązywanie wszystkich konfliktów bez udziału użytkownika.
 
 Przed rozpoczęciem pracy przeczytaj specyfikację bieżącego etapu i pracuj tylko w jej zakresie. Po przejściu do następnego etapu zaktualizuj ten blok: zmień numer, status, specyfikację, cel, aktywne elementy i zakres poza etapem. Nie przenoś pracy do etapu późniejszego bez jawnej prośby użytkownika.
