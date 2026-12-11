@@ -8,7 +8,7 @@ export type CategoryDto = {
    * @description
    * Format: `int64`
    */
-  id?: bigint;
-  name?: string;
-  children?: CategoryDto[];
+  id: bigint;
+  name: string;
+  children: CategoryDto[];
 }

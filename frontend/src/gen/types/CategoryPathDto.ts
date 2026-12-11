@@ -8,6 +8,6 @@ export type CategoryPathDto = {
    * @description
    * Format: `int64`
    */
-  id?: bigint;
-  name?: string;
+  id: bigint;
+  name: string;
 }

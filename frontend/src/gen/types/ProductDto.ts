@@ -4,27 +4,23 @@
 */
 
 import type { CategoryPathDto } from './CategoryPathDto'
-
-export const productDtoStatusEnum = {
-  DRAFT: 'DRAFT',
-  ACTIVE: 'ACTIVE',
-} as const;
-
-export type ProductDtoStatusEnumKey = (typeof productDtoStatusEnum)[keyof typeof productDtoStatusEnum]
+import type { ProductStatusKey } from './ProductStatus'
 
 export type ProductDto = {
   /**
    * @description
    * Format: `int64`
    */
-  id?: bigint;
-  ean?: string;
-  name?: string;
-  status?: ProductDtoStatusEnumKey;
+  id: bigint;
+  ean: string;
+  name: string;
+  status: ProductStatusKey;
   /**
    * @description
    * Format: `date-time`
    */
-  lastModifiedAt?: string;
-  categories?: CategoryPathDto[];
+  lastModifiedAt: string;
+  categories: CategoryPathDto[];
+  requiredAttributesFilled?: number;
+  requiredAttributesTotal?: number;
 }
