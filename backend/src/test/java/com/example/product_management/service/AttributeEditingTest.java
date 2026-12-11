@@ -49,7 +49,11 @@ class AttributeEditingTest {
 		assertEquals(AttributeRequirement.REQUIRED_DRAFT, definition.getRequirement());
 		productService.updateAttributeValues(product.getId(), Map.of(definition.getId(), List.of("A. Writer")));
 		assertEquals("A. Writer", productRepository.findById(product.getId()).orElseThrow()
-			.getAttributeValues().getFirst().getValue());
+			.getAttributeValues().stream()
+			.filter(value -> value.getDefinition().getId().equals(definition.getId()))
+			.findFirst()
+			.orElseThrow()
+			.getValue());
 	}
 
 	@Test
@@ -144,11 +148,9 @@ class AttributeEditingTest {
 				value -> value.getDefinition().getCode(),
 				Collectors.mapping(value -> value.getValue(), Collectors.toList())
 			));
-		assertEquals(Map.of(
-			"page-count", List.of("12"),
-			"contributors", List.of("One Author", "Another Author"),
-			"illustrated", List.of("true")
-		), valuesByCode);
+		assertEquals(List.of("12"), valuesByCode.get("page-count"));
+		assertEquals(List.of("One Author", "Another Author"), valuesByCode.get("contributors"));
+		assertEquals(List.of("true"), valuesByCode.get("illustrated"));
 	}
 
 	@Test

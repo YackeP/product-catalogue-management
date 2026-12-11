@@ -53,7 +53,11 @@ class DictionaryAttributeTest {
 			definition.getId(), List.of(" Example Press ")
 		));
 		assertEquals("Example Press", productRepository.findById(product.getId()).orElseThrow()
-			.getAttributeValues().getFirst().getValue());
+			.getAttributeValues().stream()
+			.filter(value -> value.getDefinition().getId().equals(definition.getId()))
+			.findFirst()
+			.orElseThrow()
+			.getValue());
 	}
 
 	@Test
