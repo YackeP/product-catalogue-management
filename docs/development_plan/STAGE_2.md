@@ -20,3 +20,4 @@ Zaimplementować podstawowy model kategorii i atrybutów oraz zabezpieczyć prze
 
 ## Poza zakresem
 - Obsługa równoległych zmian wielu użytkowników.
+- Masowa edycja produktów

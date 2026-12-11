@@ -9,6 +9,7 @@ Zapewnić przewidywalną obsługę sytuacji, w których ten sam zasób edytuje k
 - Wykrywanie konfliktu edycji.
 - Powiadamianie użytkownika o utracie aktualności formularza.
 - Powtórzenie operacji po stronie backendu albo komunikat o jej odrzuceniu.
+- Masowa edycja produktów
 - Testy konfliktów edycji oraz ponawiania lub odrzucania zmian.
 
 ## Poza zakresem
