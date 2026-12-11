@@ -20,7 +20,7 @@ type DeleteProductResponses = {
 export function deleteProduct<ThrowOnError extends boolean = true>(options: Options<({
   body?: never;
   path: ({
-  productId: bigint;
+  productId: number;
 });
   query?: never;
   headers?: never;

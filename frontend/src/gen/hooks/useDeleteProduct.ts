@@ -12,7 +12,7 @@ import { mutationOptions, useMutation } from '@tanstack/react-query'
 type DeleteProductOptions = {
   body?: never;
   path: ({
-  productId: bigint;
+  productId: number;
 });
   query?: never;
   headers?: never;

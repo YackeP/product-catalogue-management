@@ -11,6 +11,6 @@ export type CategoryRequest = {
    * @description
    * Format: `int64`
    */
-  parentId?: bigint | null;
+  parentId?: number | null;
   attributeDefinitions?: CategoryAttributeDefinitionRequest[] | null;
 }

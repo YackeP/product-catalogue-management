@@ -11,7 +11,7 @@ export type CategoryAttributeDefinitionRequest = {
    * @description
    * Format: `int64`
    */
-  id?: bigint | null;
+  id?: number | null;
   code?: string | null;
   name: string;
   type: AttributeTypeKey;
@@ -21,5 +21,5 @@ export type CategoryAttributeDefinitionRequest = {
    * @description
    * Format: `int64`
    */
-  dictionaryId?: bigint | null;
+  dictionaryId?: number | null;
 }

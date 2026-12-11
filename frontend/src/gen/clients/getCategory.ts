@@ -21,7 +21,7 @@ type GetCategoryResponses = {
 export function getCategory<ThrowOnError extends boolean = true>(options: Options<({
   body?: never;
   path: ({
-  categoryId: bigint;
+  categoryId: number;
 });
   query?: never;
   headers?: never;

@@ -24,7 +24,7 @@ type EditCategoryResponses = {
 export function editCategory<ThrowOnError extends boolean = true>(options: Options<({
   body: CategoryRequest;
   path: ({
-  categoryId: bigint;
+  categoryId: number;
 });
   query?: never;
   headers?: never;

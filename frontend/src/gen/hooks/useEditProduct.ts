@@ -14,7 +14,7 @@ import { mutationOptions, useMutation } from '@tanstack/react-query'
 type EditProductOptions = {
   body: ProductRequest;
   path: ({
-  productId: bigint;
+  productId: number;
 });
   query?: never;
   headers?: never;

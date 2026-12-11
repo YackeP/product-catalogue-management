@@ -1,29 +1,8 @@
-import {
-  AppShell,
-  Brand,
-  BrandMark,
-  EnvironmentLabel,
-  TopBar,
-} from "./App.styles";
-import GlobalStyles from "./GlobalStyles";
-import ProductList from "./views/ProductList";
+import { RouterProvider } from "@tanstack/react-router";
+import { router } from "./router";
 
 function App() {
-  return (
-    <>
-      <GlobalStyles />
-      <AppShell>
-        <TopBar>
-          <Brand href="/" aria-label="Product Catalogue home">
-            <BrandMark aria-hidden="true">P</BrandMark>
-            Product Catalogue
-          </Brand>
-          <EnvironmentLabel>Product API</EnvironmentLabel>
-        </TopBar>
-        <ProductList />
-      </AppShell>
-    </>
-  );
+  return <RouterProvider router={router} />;
 }
 
 export default App;

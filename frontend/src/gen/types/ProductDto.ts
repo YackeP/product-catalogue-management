@@ -11,7 +11,7 @@ export type ProductDto = {
    * @description
    * Format: `int64`
    */
-  id: bigint;
+  id: number;
   ean: string;
   name: string;
   status: ProductStatusKey;

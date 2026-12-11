@@ -11,13 +11,13 @@ export type CategoryDetailDto = {
    * @description
    * Format: `int64`
    */
-  id: bigint;
+  id: number;
   name: string;
   /**
    * @description
    * Format: `int64`
    */
-  parentId?: bigint | null;
+  parentId?: number | null;
   children: CategorySummaryDto[];
   attributeDefinitions: AttributeDefinitionDto[];
 }

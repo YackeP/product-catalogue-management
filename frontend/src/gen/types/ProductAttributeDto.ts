@@ -11,7 +11,7 @@ export type ProductAttributeDto = {
    * @description
    * Format: `int64`
    */
-  definitionId: bigint;
+  definitionId: number;
   code: string;
   name: string;
   type: AttributeTypeKey;
@@ -21,7 +21,7 @@ export type ProductAttributeDto = {
    * @description
    * Format: `int64`
    */
-  dictionaryId?: bigint | null;
+  dictionaryId?: number | null;
   dictionaryName?: string | null;
   values: string[];
 }

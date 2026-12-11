@@ -14,7 +14,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 type GetCategoryOptions = {
   body?: never;
   path: ({
-  categoryId: bigint;
+  categoryId: number;
 });
   query?: never;
   headers?: never;

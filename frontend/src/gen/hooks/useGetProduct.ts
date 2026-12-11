@@ -14,7 +14,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 type GetProductOptions = {
   body?: never;
   path: ({
-  productId: bigint;
+  productId: number;
 });
   query?: never;
   headers?: never;

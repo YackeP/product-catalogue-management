@@ -14,7 +14,7 @@ import { mutationOptions, useMutation } from '@tanstack/react-query'
 type EditCategoryOptions = {
   body: CategoryRequest;
   path: ({
-  categoryId: bigint;
+  categoryId: number;
 });
   query?: never;
   headers?: never;

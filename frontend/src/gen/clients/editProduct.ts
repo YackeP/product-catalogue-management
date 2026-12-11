@@ -24,7 +24,7 @@ type EditProductResponses = {
 export function editProduct<ThrowOnError extends boolean = true>(options: Options<({
   body: ProductRequest;
   path: ({
-  productId: bigint;
+  productId: number;
 });
   query?: never;
   headers?: never;

@@ -18,6 +18,23 @@ export const TopBar = styled(Role.header)`
     height: 60px;
     padding: 0 20px;
   }
+
+  nav {
+    align-items: center;
+    display: flex;
+    gap: 18px;
+  }
+
+  nav a {
+    color: #626a79;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    color: #3157c8;
+  }
 `;
 
 export const Brand = styled(Role.a)`

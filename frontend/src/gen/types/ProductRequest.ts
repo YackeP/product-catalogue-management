@@ -12,7 +12,7 @@ export type ProductRequest = {
    * @description
    * Format: `int64`
    */
-  categoryId: bigint;
+  categoryId: number;
   status?: ProductStatusKey | null;
   attributeValues?: {
     [key: string]: string[];

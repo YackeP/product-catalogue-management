@@ -11,7 +11,7 @@ export type AttributeDefinitionDto = {
    * @description
    * Format: `int64`
    */
-  id: bigint;
+  id: number;
   code: string;
   name: string;
   type: AttributeTypeKey;
@@ -21,6 +21,6 @@ export type AttributeDefinitionDto = {
    * @description
    * Format: `int64`
    */
-  dictionaryId?: bigint | null;
+  dictionaryId?: number | null;
   dictionaryName?: string | null;
 }
