@@ -13,9 +13,12 @@ export function renderWithProviders(ui: ReactElement) {
   });
   queryClients.add(queryClient);
 
-  return render(
-    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
-  );
+  return {
+    ...render(
+      <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>,
+    ),
+    queryClient,
+  };
 }
 
 export function clearQueryClients() {

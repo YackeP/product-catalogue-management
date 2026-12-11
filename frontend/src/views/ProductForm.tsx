@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getCategory } from "../gen/clients/getCategory";
 import {
   getAllProductsQueryKey,
+  getProductQueryKey,
   useAddProduct,
   useEditProduct,
   useGetCategoryTree,
@@ -84,6 +85,17 @@ function mapDefinition(
     dictionaryId: definition.dictionaryId,
     dictionaryName: definition.dictionaryName,
   };
+}
+
+function ensureAttributeValues(
+  values: ProductFormValues["attributeValues"],
+  attributes: Attribute[],
+): ProductFormValues["attributeValues"] {
+  const updated = { ...values };
+  attributes.forEach((attribute) => {
+    updated[String(attribute.id)] ??= [];
+  });
+  return updated;
 }
 
 function categoryName(nodes: CategoryDto[] | undefined, id: string): string {
@@ -273,13 +285,16 @@ function ProductForm({ productId }: Props) {
     setFormErrors([]);
   };
 
-  const defaultValues: ProductFormValues = {
-    ean: "",
-    name: "",
-    categoryId: "",
-    status: "DRAFT",
-    attributeValues: {},
-  };
+  const defaultValues = useMemo<ProductFormValues>(
+    () => ({
+      ean: "",
+      name: "",
+      categoryId: "",
+      status: "DRAFT",
+      attributeValues: {},
+    }),
+    [],
+  );
   const form = useForm({
     defaultValues,
     validators: {
@@ -303,17 +318,28 @@ function ProductForm({ productId }: Props) {
 
       try {
         if (productId) {
-          await editProduct.mutateAsync({
+          const updatedProduct = await editProduct.mutateAsync({
             path: { productId: Number(productId) },
             body,
           });
+          queryClient.setQueryData(
+            getProductQueryKey({ path: { productId: Number(productId) } }),
+            updatedProduct,
+          );
         } else {
           await addProduct.mutateAsync({ body });
         }
         await queryClient.invalidateQueries({
           queryKey: getAllProductsQueryKey(),
         });
-        await navigate({ to: "/products" });
+        if (productId) {
+          await navigate({
+            to: "/products/$productId",
+            params: { productId },
+          });
+        } else {
+          await navigate({ to: "/products" });
+        }
       } catch (caught) {
         const validation = mapApiValidationError(
           caught,
@@ -341,10 +367,10 @@ function ProductForm({ productId }: Props) {
       attributeValues: Object.fromEntries(
         existing.data.attributes.map((attribute) => [
           String(attribute.definitionId),
-          attribute.values,
+          attribute.values ?? [],
         ]),
       ),
-    });
+    }, { keepDefaultValues: true });
     setInitialized(true);
   }, [form, productId, existing.data, initialized]);
 
@@ -360,7 +386,11 @@ function ProductForm({ productId }: Props) {
       existing.data &&
       String(existing.data.categories.at(-1)?.id) === categoryId
     ) {
-      setAttributes(existing.data.attributes.map(mapDefinition));
+      const loadedAttributes = existing.data.attributes.map(mapDefinition);
+      form.setFieldValue("attributeValues", (current) =>
+        ensureAttributeValues(current, loadedAttributes),
+      );
+      setAttributes(loadedAttributes);
       setLoadError("");
       setLoadingAttributes(false);
       return;
@@ -385,13 +415,9 @@ function ProductForm({ productId }: Props) {
           definitions.map((definition) => [String(definition.id), definition]),
         );
         const loadedAttributes = [...unique.values()].map(mapDefinition);
-        form.setFieldValue("attributeValues", (current) => {
-          const values = { ...current };
-          loadedAttributes.forEach((attribute) => {
-            values[String(attribute.id)] ??= [];
-          });
-          return values;
-        });
+        form.setFieldValue("attributeValues", (current) =>
+          ensureAttributeValues(current, loadedAttributes),
+        );
         setAttributes(loadedAttributes);
         setLoadError("");
         setLoadingAttributes(false);
@@ -674,6 +700,7 @@ function ProductForm({ productId }: Props) {
                     return (
                       <form.Field key={key} name={fieldPath}>
                         {(field) => {
+                          const values = field.state.value ?? [];
                           const message =
                             serverFieldErrors[fieldPath]?.join(" ") ??
                             (field.state.meta.isTouched || validateOnActivation
@@ -712,9 +739,7 @@ function ProductForm({ productId }: Props) {
                                       data-warning={
                                         hasMigrationWarning ? "true" : undefined
                                       }
-                                      checked={field.state.value.includes(
-                                        "true",
-                                      )}
+                                      checked={values.includes("true")}
                                       onBlur={field.handleBlur}
                                       onChange={(event) => {
                                         const next = new Set(field.state.value);
@@ -737,9 +762,7 @@ function ProductForm({ productId }: Props) {
                                       data-warning={
                                         hasMigrationWarning ? "true" : undefined
                                       }
-                                      checked={field.state.value.includes(
-                                        "false",
-                                      )}
+                                      checked={values.includes("false")}
                                       onBlur={field.handleBlur}
                                       onChange={(event) => {
                                         const next = new Set(field.state.value);
@@ -760,7 +783,7 @@ function ProductForm({ productId }: Props) {
                                   data-warning={
                                     hasMigrationWarning ? "true" : undefined
                                   }
-                                  value={field.state.value[0] ?? ""}
+                                  value={values[0] ?? ""}
                                   onBlur={field.handleBlur}
                                   onChange={(event) =>
                                     updateValues(
@@ -788,7 +811,7 @@ function ProductForm({ productId }: Props) {
                                   data-warning={
                                     hasMigrationWarning ? "true" : undefined
                                   }
-                                  value={field.state.value.join(", ")}
+                                  value={values.join(", ")}
                                   onBlur={field.handleBlur}
                                   onChange={(event) =>
                                     updateValues(

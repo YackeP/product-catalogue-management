@@ -2,6 +2,8 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getProductQueryKey } from "../gen/hooks";
+import { navigateMock } from "../test/navigationMock";
 import { server } from "../test/server";
 import { renderWithProviders } from "../test/render";
 import ProductForm from "./ProductForm";
@@ -113,6 +115,73 @@ describe("ProductForm", () => {
     );
     expect(submitProduct).toHaveBeenCalledWith(
       expect.objectContaining({ categoryId: 1, name: "A novel" }),
+    );
+  });
+
+  it("defaults missing existing attribute values and returns to product details after saving", async () => {
+    const saveProduct = vi.fn();
+    const loadProduct = vi.fn();
+    const product = {
+      id: 7,
+      ean: "1234567890123",
+      name: "A novel",
+      status: "DRAFT",
+      lastModifiedAt: "2026-01-01T00:00:00Z",
+      categories: [{ id: 1, name: "Books" }],
+      attributes: [
+        {
+          definitionId: 42,
+          code: "author",
+          name: "Author",
+          type: "TEXT",
+          requirement: "OPTIONAL",
+          multiValued: false,
+        },
+      ],
+    };
+    server.use(
+      http.get(`${api}/api/products/7`, () => {
+        loadProduct();
+        return HttpResponse.json(product);
+      }),
+      http.put(`${api}/api/products/7`, async ({ request }) => {
+        saveProduct(await request.json());
+        return HttpResponse.json({
+          ...product,
+          name: "Updated novel",
+          attributes: [{ ...product.attributes[0], values: [] }],
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    const { queryClient } = renderWithProviders(
+      <ProductForm productId="7" />,
+    );
+
+    await waitFor(() => expect(loadProduct).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryData(
+          getProductQueryKey({ path: { productId: 7 } }),
+        ),
+      ).toEqual(expect.objectContaining({ name: "A novel" })),
+    );
+    await screen.findByDisplayValue("A novel");
+    const nameInput = await screen.findByLabelText("Name");
+    const authorInput = await screen.findByLabelText(/Author/);
+    expect((authorInput as HTMLInputElement).value).toBe("");
+    await user.clear(nameInput);
+    await user.type(nameInput, "Updated novel");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: "/products/$productId",
+        params: { productId: "7" },
+      }),
+    );
+    expect(saveProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Updated novel", categoryId: 1 }),
     );
   });
 });
