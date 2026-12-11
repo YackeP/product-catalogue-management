@@ -22,3 +22,14 @@
 - Traktuj `PROJECT_DESCRIPTION.md` jako źródło wymagań biznesowych i zakresu technicznego.
 - Preferuj proste, praktyczne rozwiązania; nie implementuj funkcji poza zakresem zadania.
 - Dokumentuj po polsku ważne decyzje architektoniczne, rozważane alternatywy, pominięte elementy i dalsze kroki. Umieszczaj je w dokumencie właściwym dla odbiorcy; notatki o pracy agenta zapisuj w `agents/`, nie w README użytkownika.
+
+## Pamięć robocza — bieżący etap
+
+- **Etap:** 1 — Szkielet aplikacji
+- **Specyfikacja:** [STAGE_1.md](../docs/development_plan/STAGE_1.md)
+- **Status:** aktywny
+- **Aktualny cel:** uruchomić prosty backend i frontend oraz wybrać podstawowe technologie i sposób uruchamiania.
+- **Aktywne elementy:** REST API z listą produktów, model kategorii, jeden widok listy produktów, README komponentów i skrypty uruchomieniowe.
+- **Poza zakresem:** atrybuty, słowniki, edycja produktów i kategorii, przypisywanie produktów oraz drzewo kategorii.
+
+Przed rozpoczęciem pracy przeczytaj specyfikację bieżącego etapu i pracuj tylko w jej zakresie. Po przejściu do następnego etapu zaktualizuj ten blok: zmień numer, status, specyfikację, cel, aktywne elementy i zakres poza etapem. Nie przenoś pracy do etapu późniejszego bez jawnej prośby użytkownika.
