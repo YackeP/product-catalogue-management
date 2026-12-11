@@ -7,6 +7,8 @@ servers:
 - url: http://localhost:8080
   description: Generated server url
 tags:
+- name: Categories
+  description: Category catalogue operations
 - name: Products
   description: Product catalogue operations
 paths:
@@ -24,12 +26,38 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Product"
+                  $ref: "#/components/schemas/ProductDto"
+  /api/categories:
+    get:
+      tags:
+      - Categories
+      summary: List categories as a nested tree
+      operationId: getCategoryTree
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryDto"
 components:
   schemas:
-    Product:
+    CategoryPathDto:
       type: object
       properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    ProductDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
         ean:
           type: string
         name:
@@ -39,9 +67,22 @@ components:
           enum:
           - DRAFT
           - ACTIVE
-        id:
-          type: integer
-          format: int64
         lastModifiedAt:
           type: string
           format: date-time
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryPathDto"
+    CategoryDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryDto"

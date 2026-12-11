@@ -6,9 +6,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -27,6 +30,10 @@ public class Product {
 	@Column(nullable = false)
 	private String name;
 
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "category_id", nullable = false)
+	private Category category;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private ProductStatus status;
@@ -37,9 +44,10 @@ public class Product {
 	protected Product() {
 	}
 
-	public Product(String ean, String name, ProductStatus status) {
+	public Product(String ean, String name, Category category, ProductStatus status) {
 		this.ean = ean;
 		this.name = name;
+		this.category = category;
 		this.status = status;
 	}
 
@@ -59,6 +67,10 @@ public class Product {
 
 	public String getName() {
 		return name;
+	}
+
+	public Category getCategory() {
+		return category;
 	}
 
 	public ProductStatus getStatus() {

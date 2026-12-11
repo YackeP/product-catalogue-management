@@ -2,7 +2,7 @@ package com.example.product_management.controller;
 
 import java.util.List;
 
-import com.example.product_management.entity.Product;
+import com.example.product_management.dto.ProductDto;
 import com.example.product_management.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,7 +23,7 @@ public class ProductController {
 
 	@GetMapping
 	@Operation(summary = "List all products")
-	public List<Product> getAllProducts() {
+	public List<ProductDto> getAllProducts() {
 		return productService.getAllProducts();
 	}
 }
