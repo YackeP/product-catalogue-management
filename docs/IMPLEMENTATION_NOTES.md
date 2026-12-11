@@ -1,3 +1,0 @@
-- Using a NOSQL documents database would have been much more intuitive for the attribute values. But I was feeling more comfortable with an SQL database.
-- I could've used scoped commit messages, like so: `feat(frontend): `
-- It would have been better to go with tailwind like component library, so there would be more raw tags for readability. styled-components is better for bigger codebases
