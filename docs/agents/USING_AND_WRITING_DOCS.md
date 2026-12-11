@@ -19,7 +19,7 @@ Przyjmij następującą kolejność źródeł:
 ## Zasady dokumentowania
 
 - Pisz po polsku, zwięźle i rzeczowo.
-- Nazwy encji domenowych, takie jak `Product`, `Category` i `Attribute` (również `Products`, `Categories` i `Attributes`), zapisuj wielką literą, gdy odnoszą się do modeli systemu.
+- Nazwy encji domenowych, takie jak `Produkt`, `Kategoria` i `Atrybut` (również `Produkty`, `Kategorie` i `Atrybuty`), zapisuj wielką literą, gdy odnoszą się do modeli systemu.
 - Opisuj wymagania, decyzje i kryteria weryfikacji; unikaj opisów implementacji, które szybko się dezaktualizują.
 - Używaj krótkich nagłówków i list.
 - Przypadki użycia zapisuj w `docs/use_cases/`, korzystając z katalogu i szablonu w jego `README.md`.
