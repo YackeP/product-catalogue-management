@@ -2,7 +2,6 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getProductQueryKey } from "../gen/hooks";
 import { navigateMock } from "../test/navigationMock";
 import { server } from "../test/server";
 import { renderWithProviders } from "../test/render";
@@ -120,7 +119,6 @@ describe("ProductForm", () => {
 
   it("defaults missing existing attribute values and returns to product details after saving", async () => {
     const saveProduct = vi.fn();
-    const loadProduct = vi.fn();
     const product = {
       id: 7,
       ean: "1234567890123",
@@ -140,10 +138,7 @@ describe("ProductForm", () => {
       ],
     };
     server.use(
-      http.get(`${api}/api/products/7`, () => {
-        loadProduct();
-        return HttpResponse.json(product);
-      }),
+      http.get(`${api}/api/products/7`, () => HttpResponse.json(product)),
       http.put(`${api}/api/products/7`, async ({ request }) => {
         saveProduct(await request.json());
         return HttpResponse.json({
@@ -154,18 +149,8 @@ describe("ProductForm", () => {
       }),
     );
     const user = userEvent.setup();
-    const { queryClient } = renderWithProviders(
-      <ProductForm productId="7" />,
-    );
+    renderWithProviders(<ProductForm productId="7" />);
 
-    await waitFor(() => expect(loadProduct).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(
-        queryClient.getQueryData(
-          getProductQueryKey({ path: { productId: 7 } }),
-        ),
-      ).toEqual(expect.objectContaining({ name: "A novel" })),
-    );
     await screen.findByDisplayValue("A novel");
     const nameInput = await screen.findByLabelText("Name");
     const authorInput = await screen.findByLabelText(/Author/);

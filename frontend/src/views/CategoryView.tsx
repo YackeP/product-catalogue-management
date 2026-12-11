@@ -32,6 +32,7 @@ import {
   Eyebrow,
   ErrorBox,
   Field,
+  FieldFeedback,
   FieldMessage,
   FormGrid,
   FormSection,
@@ -86,11 +87,36 @@ const Tree = styled.ul`
   }
 `;
 
+const AttributeEditor = styled.div`
+  align-items: center;
+  background: #fbfcfe;
+  border: 1px solid #e1e6ef;
+  border-radius: 12px;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 12px 0;
+  padding: 14px;
+
+  @media (max-width: 720px) {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+`;
+
 const AttributeGrid = styled.div`
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  padding: 12px 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
 `;
 
 const ChildCategoryLinks = styled.div`
@@ -648,11 +674,16 @@ function CategoryView({ categoryId, editing = false }: Props) {
                               field.handleChange(event.target.value);
                             }}
                           />
-                          {message && (
-                            <FieldMessage id="category-name-error" role="alert">
-                              {message}
-                            </FieldMessage>
-                          )}
+                          <FieldFeedback>
+                            {message && (
+                              <FieldMessage
+                                id="category-name-error"
+                                role="alert"
+                              >
+                                {message}
+                              </FieldMessage>
+                            )}
+                          </FieldFeedback>
                         </Field>
                       );
                     }}
@@ -695,14 +726,16 @@ function CategoryView({ categoryId, editing = false }: Props) {
                                 </option>
                               ))}
                           </select>
-                          {message && (
-                            <FieldMessage
-                              id="category-parent-error"
-                              role="alert"
-                            >
-                              {message}
-                            </FieldMessage>
-                          )}
+                          <FieldFeedback>
+                            {message && (
+                              <FieldMessage
+                                id="category-parent-error"
+                                role="alert"
+                              >
+                                {message}
+                              </FieldMessage>
+                            )}
+                          </FieldFeedback>
                         </Field>
                       );
                     }}
@@ -735,268 +768,286 @@ function CategoryView({ categoryId, editing = false }: Props) {
                   const multiValuedPath = pathFor("multiValued");
                   const dictionaryIdPath = pathFor("dictionaryId");
                   return (
-                    <AttributeGrid
+                    <AttributeEditor
                       key={attribute.id ? String(attribute.id) : `new-${index}`}
+                      role="group"
+                      aria-label={`Attribute definition ${attribute.name || index + 1}`}
                     >
-                      <form.Field name={namePath}>
-                        {(field) => {
-                          const message =
-                            serverFieldErrors[namePath]?.join(" ") ??
-                            (field.state.meta.isTouched
-                              ? validationMessage(field.state.meta.errors)
-                              : undefined);
-                          return (
-                            <Field>
-                              Name
-                              <input
-                                aria-invalid={Boolean(message)}
-                                aria-describedby={
-                                  message ? `${namePath}-error` : undefined
-                                }
-                                value={field.state.value}
-                                onBlur={field.handleBlur}
-                                onChange={(event) => {
-                                  clearServerError(namePath);
-                                  field.handleChange(event.target.value);
-                                }}
-                              />
-                              {message && (
-                                <FieldMessage
-                                  id={`${namePath}-error`}
-                                  role="alert"
-                                >
-                                  {message}
-                                </FieldMessage>
-                              )}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                      <form.Field name={codePath}>
-                        {(field) => {
-                          const message =
-                            serverFieldErrors[codePath]?.join(" ") ??
-                            (field.state.meta.isTouched
-                              ? validationMessage(field.state.meta.errors)
-                              : undefined);
-                          return (
-                            <Field>
-                              Code
-                              <input
-                                aria-invalid={Boolean(message)}
-                                aria-describedby={
-                                  message ? `${codePath}-error` : undefined
-                                }
-                                value={field.state.value}
-                                disabled={Boolean(attribute.id)}
-                                onBlur={field.handleBlur}
-                                onChange={(event) => {
-                                  clearServerError(codePath);
-                                  field.handleChange(event.target.value);
-                                }}
-                              />
-                              {message && (
-                                <FieldMessage
-                                  id={`${codePath}-error`}
-                                  role="alert"
-                                >
-                                  {message}
-                                </FieldMessage>
-                              )}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                      <form.Field name={typePath}>
-                        {(field) => {
-                          const message =
-                            serverFieldErrors[typePath]?.join(" ") ??
-                            (field.state.meta.isTouched
-                              ? validationMessage(field.state.meta.errors)
-                              : undefined);
-                          return (
-                            <Field>
-                              Type
-                              <select
-                                aria-invalid={Boolean(message)}
-                                aria-describedby={
-                                  message ? `${typePath}-error` : undefined
-                                }
-                                value={field.state.value}
-                                onBlur={field.handleBlur}
-                                onChange={(event) => {
-                                  clearServerError(typePath);
-                                  clearServerError(dictionaryIdPath);
-                                  field.handleChange(
-                                    event.target.value as AttributeTypeKey,
-                                  );
-                                }}
-                              >
-                                <option value="TEXT">Text</option>
-                                <option value="NUMBER">Number</option>
-                                <option value="BOOLEAN">Yes/no</option>
-                                <option value="DICTIONARY">Dictionary</option>
-                              </select>
-                              {message && (
-                                <FieldMessage
-                                  id={`${typePath}-error`}
-                                  role="alert"
-                                >
-                                  {message}
-                                </FieldMessage>
-                              )}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                      <form.Field name={requirementPath}>
-                        {(field) => {
-                          const message =
-                            serverFieldErrors[requirementPath]?.join(" ") ??
-                            (field.state.meta.isTouched
-                              ? validationMessage(field.state.meta.errors)
-                              : undefined);
-                          const hasMigrationWarning =
-                            attribute.requirement === "REQUIRED_DRAFT";
-                          const describedBy = [
-                            message ? `${requirementPath}-error` : undefined,
-                            hasMigrationWarning
-                              ? `${requirementPath}-warning`
-                              : undefined,
-                          ]
-                            .filter(Boolean)
-                            .join(" ");
-                          return (
-                            <Field>
-                              Requirement
-                              <select
-                                aria-invalid={Boolean(message)}
-                                aria-describedby={describedBy || undefined}
-                                data-warning={
-                                  hasMigrationWarning ? "true" : undefined
-                                }
-                                value={field.state.value}
-                                onBlur={field.handleBlur}
-                                onChange={(event) => {
-                                  clearServerError(requirementPath);
-                                  field.handleChange(
-                                    event.target
-                                      .value as AttributeRequirementKey,
-                                  );
-                                }}
-                              >
-                                <option value="OPTIONAL">Optional</option>
-                                <option value="REQUIRED_DRAFT">
-                                  Required draft
-                                </option>
-                                <option value="REQUIRED">Required</option>
-                              </select>
-                              {message && (
-                                <FieldMessage
-                                  id={`${requirementPath}-error`}
-                                  role="alert"
-                                >
-                                  {message}
-                                </FieldMessage>
-                              )}
-                              {hasMigrationWarning && (
-                                <FieldMessage
-                                  id={`${requirementPath}-warning`}
-                                  role="note"
-                                  $tone="warning"
-                                >
-                                  Migration: required for new products only.
-                                </FieldMessage>
-                              )}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                      <form.Field name={multiValuedPath}>
-                        {(field) => {
-                          const message =
-                            serverFieldErrors[multiValuedPath]?.join(" ") ??
-                            (field.state.meta.isTouched
-                              ? validationMessage(field.state.meta.errors)
-                              : undefined);
-                          return (
-                            <Field>
-                              Multi-valued
-                              <select
-                                aria-invalid={Boolean(message)}
-                                aria-describedby={
-                                  message
-                                    ? `${multiValuedPath}-error`
-                                    : undefined
-                                }
-                                value={field.state.value ? "true" : "false"}
-                                onBlur={field.handleBlur}
-                                onChange={(event) => {
-                                  clearServerError(multiValuedPath);
-                                  field.handleChange(
-                                    event.target.value === "true",
-                                  );
-                                }}
-                              >
-                                <option value="false">No</option>
-                                <option value="true">Yes</option>
-                              </select>
-                              {message && (
-                                <FieldMessage
-                                  id={`${multiValuedPath}-error`}
-                                  role="alert"
-                                >
-                                  {message}
-                                </FieldMessage>
-                              )}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                      {attribute.type === "DICTIONARY" && (
-                        <form.Field name={dictionaryIdPath}>
+                      <AttributeGrid>
+                        <form.Field name={namePath}>
                           {(field) => {
                             const message =
-                              serverFieldErrors[dictionaryIdPath]?.join(" ") ??
+                              serverFieldErrors[namePath]?.join(" ") ??
                               (field.state.meta.isTouched
                                 ? validationMessage(field.state.meta.errors)
                                 : undefined);
                             return (
                               <Field>
-                                Dictionary ID
+                                Name
                                 <input
-                                  type="number"
-                                  min="1"
                                   aria-invalid={Boolean(message)}
                                   aria-describedby={
-                                    message
-                                      ? `${dictionaryIdPath}-error`
-                                      : undefined
+                                    message ? `${namePath}-error` : undefined
                                   }
-                                  value={field.state.value?.toString() ?? ""}
+                                  value={field.state.value}
                                   onBlur={field.handleBlur}
                                   onChange={(event) => {
-                                    clearServerError(dictionaryIdPath);
-                                    field.handleChange(
-                                      event.target.value
-                                        ? Number(event.target.value)
-                                        : null,
-                                    );
+                                    clearServerError(namePath);
+                                    field.handleChange(event.target.value);
                                   }}
                                 />
-                                {message && (
-                                  <FieldMessage
-                                    id={`${dictionaryIdPath}-error`}
-                                    role="alert"
-                                  >
-                                    {message}
-                                  </FieldMessage>
-                                )}
+                                <FieldFeedback>
+                                  {message && (
+                                    <FieldMessage
+                                      id={`${namePath}-error`}
+                                      role="alert"
+                                    >
+                                      {message}
+                                    </FieldMessage>
+                                  )}
+                                </FieldFeedback>
                               </Field>
                             );
                           }}
                         </form.Field>
-                      )}
+                        <form.Field name={codePath}>
+                          {(field) => {
+                            const message =
+                              serverFieldErrors[codePath]?.join(" ") ??
+                              (field.state.meta.isTouched
+                                ? validationMessage(field.state.meta.errors)
+                                : undefined);
+                            return (
+                              <Field>
+                                Code
+                                <input
+                                  aria-invalid={Boolean(message)}
+                                  aria-describedby={
+                                    message ? `${codePath}-error` : undefined
+                                  }
+                                  value={field.state.value}
+                                  disabled={Boolean(attribute.id)}
+                                  onBlur={field.handleBlur}
+                                  onChange={(event) => {
+                                    clearServerError(codePath);
+                                    field.handleChange(event.target.value);
+                                  }}
+                                />
+                                <FieldFeedback>
+                                  {message && (
+                                    <FieldMessage
+                                      id={`${codePath}-error`}
+                                      role="alert"
+                                    >
+                                      {message}
+                                    </FieldMessage>
+                                  )}
+                                </FieldFeedback>
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
+                        <form.Field name={typePath}>
+                          {(field) => {
+                            const message =
+                              serverFieldErrors[typePath]?.join(" ") ??
+                              (field.state.meta.isTouched
+                                ? validationMessage(field.state.meta.errors)
+                                : undefined);
+                            return (
+                              <Field>
+                                Type
+                                <select
+                                  aria-invalid={Boolean(message)}
+                                  aria-describedby={
+                                    message ? `${typePath}-error` : undefined
+                                  }
+                                  value={field.state.value}
+                                  onBlur={field.handleBlur}
+                                  onChange={(event) => {
+                                    clearServerError(typePath);
+                                    clearServerError(dictionaryIdPath);
+                                    field.handleChange(
+                                      event.target.value as AttributeTypeKey,
+                                    );
+                                  }}
+                                >
+                                  <option value="TEXT">Text</option>
+                                  <option value="NUMBER">Number</option>
+                                  <option value="BOOLEAN">Yes/no</option>
+                                  <option value="DICTIONARY">Dictionary</option>
+                                </select>
+                                <FieldFeedback>
+                                  {message && (
+                                    <FieldMessage
+                                      id={`${typePath}-error`}
+                                      role="alert"
+                                    >
+                                      {message}
+                                    </FieldMessage>
+                                  )}
+                                </FieldFeedback>
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
+                        <form.Field name={requirementPath}>
+                          {(field) => {
+                            const message =
+                              serverFieldErrors[requirementPath]?.join(" ") ??
+                              (field.state.meta.isTouched
+                                ? validationMessage(field.state.meta.errors)
+                                : undefined);
+                            const hasMigrationWarning =
+                              attribute.requirement === "REQUIRED_DRAFT";
+                            const describedBy = [
+                              message ? `${requirementPath}-error` : undefined,
+                              hasMigrationWarning
+                                ? `${requirementPath}-warning`
+                                : undefined,
+                            ]
+                              .filter(Boolean)
+                              .join(" ");
+                            return (
+                              <Field>
+                                Requirement
+                                <select
+                                  aria-invalid={Boolean(message)}
+                                  aria-describedby={describedBy || undefined}
+                                  data-warning={
+                                    hasMigrationWarning ? "true" : undefined
+                                  }
+                                  value={field.state.value}
+                                  onBlur={field.handleBlur}
+                                  onChange={(event) => {
+                                    clearServerError(requirementPath);
+                                    field.handleChange(
+                                      event.target
+                                        .value as AttributeRequirementKey,
+                                    );
+                                  }}
+                                >
+                                  <option value="OPTIONAL">Optional</option>
+                                  <option value="REQUIRED_DRAFT">
+                                    Required draft
+                                  </option>
+                                  <option value="REQUIRED">Required</option>
+                                </select>
+                                <FieldFeedback>
+                                  {message && (
+                                    <FieldMessage
+                                      id={`${requirementPath}-error`}
+                                      role="alert"
+                                    >
+                                      {message}
+                                    </FieldMessage>
+                                  )}
+                                  {hasMigrationWarning && (
+                                    <FieldMessage
+                                      id={`${requirementPath}-warning`}
+                                      role="note"
+                                      $tone="warning"
+                                    >
+                                      Migration: required for new products only.
+                                    </FieldMessage>
+                                  )}
+                                </FieldFeedback>
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
+                        <form.Field name={multiValuedPath}>
+                          {(field) => {
+                            const message =
+                              serverFieldErrors[multiValuedPath]?.join(" ") ??
+                              (field.state.meta.isTouched
+                                ? validationMessage(field.state.meta.errors)
+                                : undefined);
+                            return (
+                              <Field>
+                                Multi-valued
+                                <select
+                                  aria-invalid={Boolean(message)}
+                                  aria-describedby={
+                                    message
+                                      ? `${multiValuedPath}-error`
+                                      : undefined
+                                  }
+                                  value={field.state.value ? "true" : "false"}
+                                  onBlur={field.handleBlur}
+                                  onChange={(event) => {
+                                    clearServerError(multiValuedPath);
+                                    field.handleChange(
+                                      event.target.value === "true",
+                                    );
+                                  }}
+                                >
+                                  <option value="false">No</option>
+                                  <option value="true">Yes</option>
+                                </select>
+                                <FieldFeedback>
+                                  {message && (
+                                    <FieldMessage
+                                      id={`${multiValuedPath}-error`}
+                                      role="alert"
+                                    >
+                                      {message}
+                                    </FieldMessage>
+                                  )}
+                                </FieldFeedback>
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
+                        {attribute.type === "DICTIONARY" && (
+                          <form.Field name={dictionaryIdPath}>
+                            {(field) => {
+                              const message =
+                                serverFieldErrors[dictionaryIdPath]?.join(
+                                  " ",
+                                ) ??
+                                (field.state.meta.isTouched
+                                  ? validationMessage(field.state.meta.errors)
+                                  : undefined);
+                              return (
+                                <Field>
+                                  Dictionary ID
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    aria-invalid={Boolean(message)}
+                                    aria-describedby={
+                                      message
+                                        ? `${dictionaryIdPath}-error`
+                                        : undefined
+                                    }
+                                    value={field.state.value?.toString() ?? ""}
+                                    onBlur={field.handleBlur}
+                                    onChange={(event) => {
+                                      clearServerError(dictionaryIdPath);
+                                      field.handleChange(
+                                        event.target.value
+                                          ? Number(event.target.value)
+                                          : null,
+                                      );
+                                    }}
+                                  />
+                                  <FieldFeedback>
+                                    {message && (
+                                      <FieldMessage
+                                        id={`${dictionaryIdPath}-error`}
+                                        role="alert"
+                                      >
+                                        {message}
+                                      </FieldMessage>
+                                    )}
+                                  </FieldFeedback>
+                                </Field>
+                              );
+                            }}
+                          </form.Field>
+                        )}
+                      </AttributeGrid>
                       {!attribute.id && (
                         <Button
                           type="button"
@@ -1015,7 +1066,7 @@ function CategoryView({ categoryId, editing = false }: Props) {
                           Remove
                         </Button>
                       )}
-                    </AttributeGrid>
+                    </AttributeEditor>
                   );
                 })}
                 <Actions>

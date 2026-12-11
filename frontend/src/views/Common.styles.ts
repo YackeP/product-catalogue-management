@@ -386,6 +386,7 @@ export const FormGrid = styled.div`
 export const Field = styled.label`
   color: #505767;
   display: grid;
+  align-content: start;
   font-size: 12px;
   font-weight: 650;
   gap: 7px;
@@ -417,6 +418,12 @@ export const Field = styled.label`
     margin-right: 7px;
     padding: 0;
   }
+`;
+
+export const FieldFeedback = styled.div`
+  display: grid;
+  gap: 2px;
+  min-height: 34px;
 `;
 
 export const FieldMessage = styled.span<{ $tone?: "error" | "warning" }>`

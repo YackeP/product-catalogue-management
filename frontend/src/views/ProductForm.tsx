@@ -27,6 +27,7 @@ import {
   Button,
   ErrorBox,
   Field,
+  FieldFeedback,
   FieldMessage,
   FormGrid,
   FormSection,
@@ -133,7 +134,6 @@ function ProductForm({ productId }: Props) {
   const [formErrors, setFormErrors] = useState<string[]>([]);
   const [loadError, setLoadError] = useState("");
   const [loadingAttributes, setLoadingAttributes] = useState(false);
-  const [initialized, setInitialized] = useState(false);
   const productSchema = useMemo(
     () =>
       z
@@ -286,14 +286,30 @@ function ProductForm({ productId }: Props) {
   };
 
   const defaultValues = useMemo<ProductFormValues>(
-    () => ({
-      ean: "",
-      name: "",
-      categoryId: "",
-      status: "DRAFT",
-      attributeValues: {},
-    }),
-    [],
+    () =>
+      productId && existing.data
+        ? {
+            ean: existing.data.ean,
+            name: existing.data.name,
+            categoryId: String(
+              existing.data.categories.at(-1)?.id ?? "",
+            ),
+            status: existing.data.status,
+            attributeValues: Object.fromEntries(
+              existing.data.attributes.map((attribute) => [
+                String(attribute.definitionId),
+                attribute.values ?? [],
+              ]),
+            ),
+          }
+        : {
+            ean: "",
+            name: "",
+            categoryId: "",
+            status: "DRAFT",
+            attributeValues: {},
+          },
+    [existing.data, productId],
   );
   const form = useForm({
     defaultValues,
@@ -356,23 +372,6 @@ function ProductForm({ productId }: Props) {
     (state) => state.values.categoryId,
   );
   const status = useSelector(form.store, (state) => state.values.status);
-
-  useEffect(() => {
-    if (!productId || !existing.data || initialized) return;
-    form.reset({
-      ean: existing.data.ean,
-      name: existing.data.name,
-      status: existing.data.status,
-      categoryId: String(existing.data.categories.at(-1)?.id ?? ""),
-      attributeValues: Object.fromEntries(
-        existing.data.attributes.map((attribute) => [
-          String(attribute.definitionId),
-          attribute.values ?? [],
-        ]),
-      ),
-    }, { keepDefaultValues: true });
-    setInitialized(true);
-  }, [form, productId, existing.data, initialized]);
 
   useEffect(() => {
     if (!categoryId) {
@@ -535,11 +534,16 @@ function ProductForm({ productId }: Props) {
                             field.handleChange(event.target.value);
                           }}
                         />
-                        {message && (
-                          <FieldMessage id="product-name-error" role="alert">
-                            {message}
-                          </FieldMessage>
-                        )}
+                        <FieldFeedback>
+                          {message && (
+                            <FieldMessage
+                              id="product-name-error"
+                              role="alert"
+                            >
+                              {message}
+                            </FieldMessage>
+                          )}
+                        </FieldFeedback>
                       </Field>
                     );
                   }}
@@ -568,11 +572,16 @@ function ProductForm({ productId }: Props) {
                             field.handleChange(event.target.value);
                           }}
                         />
-                        {message && (
-                          <FieldMessage id="product-ean-error" role="alert">
-                            {message}
-                          </FieldMessage>
-                        )}
+                        <FieldFeedback>
+                          {message && (
+                            <FieldMessage
+                              id="product-ean-error"
+                              role="alert"
+                            >
+                              {message}
+                            </FieldMessage>
+                          )}
+                        </FieldFeedback>
                       </Field>
                     );
                   }}
@@ -610,14 +619,16 @@ function ProductForm({ productId }: Props) {
                             </option>
                           ))}
                         </select>
-                        {message && (
-                          <FieldMessage
-                            id="product-category-error"
-                            role="alert"
-                          >
-                            {message}
-                          </FieldMessage>
-                        )}
+                        <FieldFeedback>
+                          {message && (
+                            <FieldMessage
+                              id="product-category-error"
+                              role="alert"
+                            >
+                              {message}
+                            </FieldMessage>
+                          )}
+                        </FieldFeedback>
                       </Field>
                     );
                   }}
@@ -652,11 +663,16 @@ function ProductForm({ productId }: Props) {
                           <option value="DRAFT">Draft</option>
                           <option value="ACTIVE">Active</option>
                         </select>
-                        {message && (
-                          <FieldMessage id="product-status-error" role="alert">
-                            {message}
-                          </FieldMessage>
-                        )}
+                        <FieldFeedback>
+                          {message && (
+                            <FieldMessage
+                              id="product-status-error"
+                              role="alert"
+                            >
+                              {message}
+                            </FieldMessage>
+                          )}
+                        </FieldFeedback>
                       </Field>
                     );
                   }}
@@ -831,21 +847,23 @@ function ProductForm({ productId }: Props) {
                                   }
                                 />
                               )}
-                              {message && (
-                                <FieldMessage id={errorId} role="alert">
-                                  {message}
-                                </FieldMessage>
-                              )}
-                              {hasMigrationWarning && (
-                                <FieldMessage
-                                  id={warningId}
-                                  role="note"
-                                  $tone="warning"
-                                >
-                                  Migration: this attribute is not required when
-                                  editing an existing product.
-                                </FieldMessage>
-                              )}
+                              <FieldFeedback>
+                                {message && (
+                                  <FieldMessage id={errorId} role="alert">
+                                    {message}
+                                  </FieldMessage>
+                                )}
+                                {hasMigrationWarning && (
+                                  <FieldMessage
+                                    id={warningId}
+                                    role="note"
+                                    $tone="warning"
+                                  >
+                                    Migration: this attribute is not required
+                                    when editing an existing product.
+                                  </FieldMessage>
+                                )}
+                              </FieldFeedback>
                             </Field>
                           );
                         }}
