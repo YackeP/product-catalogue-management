@@ -52,7 +52,8 @@ public class AttributeValue {
 		}
 
 		return switch (type) {
-			case TEXT, DICTIONARY -> value;
+			case TEXT -> value;
+			case DICTIONARY -> value.trim();
 			case NUMBER -> normalizeNumber(value);
 			case BOOLEAN -> normalizeBoolean(value);
 		};

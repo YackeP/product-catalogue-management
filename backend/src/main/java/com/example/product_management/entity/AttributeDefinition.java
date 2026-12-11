@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -27,6 +28,10 @@ public class AttributeDefinition {
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "category_id", nullable = false)
 	private Category category;
+
+	@OneToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "dictionary_id", unique = true)
+	private AttributeDictionary dictionary;
 
 	@Column(nullable = false, length = 100, updatable = false)
 	private String code;
@@ -56,19 +61,32 @@ public class AttributeDefinition {
 		AttributeRequirement requirement,
 		boolean multiValued
 	) {
+		this(category, code, name, type, requirement, multiValued, null);
+	}
+
+	public AttributeDefinition(
+		Category category,
+		String code,
+		String name,
+		AttributeType type,
+		AttributeRequirement requirement,
+		boolean multiValued,
+		AttributeDictionary dictionary
+	) {
 		if (category == null) {
 			throw new IllegalArgumentException("Category is required");
 		}
 		this.category = category;
 		this.code = validateText(code, "Attribute code", 100);
-		update(name, type, requirement, multiValued);
+		update(name, type, requirement, multiValued, dictionary);
 	}
 
 	public void update(
 		String name,
 		AttributeType type,
 		AttributeRequirement requirement,
-		boolean multiValued
+		boolean multiValued,
+		AttributeDictionary dictionary
 	) {
 		String normalizedName = validateText(name, "Attribute name", 200);
 		if (type == null) {
@@ -77,10 +95,14 @@ public class AttributeDefinition {
 		if (requirement == null) {
 			throw new IllegalArgumentException("Attribute requirement is required");
 		}
+		if ((type == AttributeType.DICTIONARY) != (dictionary != null)) {
+			throw new IllegalArgumentException("Dictionary attributes must reference exactly one dictionary");
+		}
 		this.name = normalizedName;
 		this.type = type;
 		this.requirement = requirement;
 		this.multiValued = multiValued;
+		this.dictionary = dictionary;
 	}
 
 	private static String validateText(String value, String label, int maxLength) {
@@ -100,6 +122,10 @@ public class AttributeDefinition {
 
 	public Category getCategory() {
 		return category;
+	}
+
+	public AttributeDictionary getDictionary() {
+		return dictionary;
 	}
 
 	public String getCode() {
