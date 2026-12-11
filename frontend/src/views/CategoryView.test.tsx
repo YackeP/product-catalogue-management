@@ -40,6 +40,22 @@ describe("CategoryView form", () => {
     expect(submitCategory).not.toHaveBeenCalled();
   });
 
+  it("only offers Optional and Required for new attribute definitions", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CategoryView categoryId="new" />);
+
+    await user.click(screen.getByRole("button", { name: "Add attribute" }));
+
+    const requirement = screen.getByRole("combobox", {
+      name: "Requirement",
+    });
+    expect(requirement.querySelector('option[value="OPTIONAL"]')).toBeTruthy();
+    expect(requirement.querySelector('option[value="REQUIRED"]')).toBeTruthy();
+    expect(
+      requirement.querySelector('option[value="REQUIRED_DRAFT"]'),
+    ).toBeNull();
+  });
+
   it("shows backend field errors beside the matching category field", async () => {
     const submitCategory = vi.fn();
     const serverMessage = "Category name already exists.";

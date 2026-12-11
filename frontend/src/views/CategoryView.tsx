@@ -62,6 +62,7 @@ import {
   validationMessage,
 } from "../utils/formValidation";
 import { flattenCategoryOptions } from "../utils/categoryOptions";
+import { categoryLinkStyles } from "../components/CategoryLink.styles";
 import { CategoryPathLinks } from "../components/CategoryPathLinks";
 
 const Tree = styled.ul`
@@ -81,9 +82,9 @@ const Tree = styled.ul`
   }
 
   a {
-    color: #3157c8;
     font-size: 14px;
-    text-decoration: none;
+
+    ${categoryLinkStyles}
   }
 `;
 
@@ -128,14 +129,14 @@ const ChildCategoryLinks = styled.div`
     background: #fafbfc;
     border: 1px solid #e8ebf1;
     border-radius: 10px;
-    color: #3157c8;
     display: flex;
     flex-direction: column;
     font-size: 13px;
     font-weight: 650;
     gap: 5px;
     padding: 14px;
-    text-decoration: none;
+
+    ${categoryLinkStyles}
   }
 
   a:hover {
@@ -293,6 +294,14 @@ function CategoryView({ categoryId, editing = false }: Props) {
       const seenDictionaries = new Set<number>();
       value.attributeDefinitions.forEach((attribute, index) => {
         const code = attribute.code.trim().toLowerCase();
+        if (isNew && attribute.requirement === "REQUIRED_DRAFT") {
+          context.addIssue({
+            code: "custom",
+            path: ["attributeDefinitions", index, "requirement"],
+            message:
+              "Required draft is only available when editing a category.",
+          });
+        }
         if (code && seenCodes.has(code)) {
           context.addIssue({
             code: "custom",
@@ -928,9 +937,11 @@ function CategoryView({ categoryId, editing = false }: Props) {
                                   }}
                                 >
                                   <option value="OPTIONAL">Optional</option>
-                                  <option value="REQUIRED_DRAFT">
-                                    Required draft
-                                  </option>
+                                  {!isNew && (
+                                    <option value="REQUIRED_DRAFT">
+                                      Required draft
+                                    </option>
+                                  )}
                                   <option value="REQUIRED">Required</option>
                                 </select>
                                 <FieldFeedback>

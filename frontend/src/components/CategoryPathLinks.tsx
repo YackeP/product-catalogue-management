@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { Link } from "@tanstack/react-router";
 import styled from "styled-components";
+import { categoryLinkStyles } from "./CategoryLink.styles";
 
 type CategoryLinkItem = {
   id: number;
@@ -12,15 +13,19 @@ type Props = {
   separator?: string;
 };
 
+const Separator = styled.span`
+  color: #b4bac5;
+`;
+
 const CategoryPath = styled.span`
   align-items: center;
   display: inline-flex;
   flex-wrap: wrap;
   gap: 8px;
-`;
 
-const Separator = styled.span`
-  color: #b4bac5;
+  a {
+    ${categoryLinkStyles}
+  }
 `;
 
 export function CategoryPathLinks({ categories, separator = "/" }: Props) {

@@ -141,17 +141,6 @@ export const ProductEan = styled(TableCell)`
 export const CategoryPath = styled(TableCell)`
   color: #626a79;
   min-width: 230px;
-
-  a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  a:hover {
-    color: #3157c8;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 `;
 
 export const UnavailableValue = styled(TableCell)`
