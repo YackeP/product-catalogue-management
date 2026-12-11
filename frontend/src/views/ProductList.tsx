@@ -106,64 +106,78 @@ function ProductList() {
                   </TableRow>
                 </TableHead>
                 <TableBody role="rowgroup">
-                  {products.map((product, index) => (
-                    <TableRow
-                      key={
-                        product.id?.toString() ??
-                        product.ean ??
-                        `${product.name ?? "product"}-${index}`
-                      }
-                      role="row"
-                    >
-                      <ProductName role="cell">
-                        {product.name ?? "—"}
-                      </ProductName>
-                      <ProductEan role="cell">{product.ean ?? "—"}</ProductEan>
-                      <CategoryPath
-                        role="cell"
-                        aria-label="Category not provided by the API"
+                  {products.map((product, index) => {
+                    const categoryPath =
+                      product.categories
+                        ?.map((category) => category.name)
+                        .filter((name): name is string => Boolean(name))
+                        .join(" > ") || "—";
+
+                    return (
+                      <TableRow
+                        key={
+                          product.id?.toString() ??
+                          product.ean ??
+                          `${product.name ?? "product"}-${index}`
+                        }
+                        role="row"
                       >
-                        —
-                      </CategoryPath>
-                      <TableCell role="cell">
-                        <StatusBadge $status={product.status}>
-                          <StatusIndicator aria-hidden="true" />
-                          {product.status === "ACTIVE"
-                            ? "Active"
-                            : product.status === "DRAFT"
-                              ? "Draft"
-                              : "—"}
-                        </StatusBadge>
-                      </TableCell>
-                      <UnavailableValue
-                        role="cell"
-                        aria-label="Completeness not provided by the API"
-                      >
-                        —
-                      </UnavailableValue>
-                      <ModifiedDate role="cell">
-                        {product.lastModifiedAt
-                          ? dateFormatter.format(
-                              new Date(product.lastModifiedAt),
-                            )
-                          : "—"}
-                        {product.lastModifiedAt && (
-                          <ModifiedTime>
-                            {timeFormatter.format(
-                              new Date(product.lastModifiedAt),
-                            )}
-                          </ModifiedTime>
-                        )}
-                      </ModifiedDate>
-                    </TableRow>
-                  ))}
+                        <ProductName role="cell">
+                          {product.name ?? "—"}
+                        </ProductName>
+                        <ProductEan role="cell">
+                          {product.ean ?? "—"}
+                        </ProductEan>
+                        <CategoryPath
+                          role="cell"
+                          aria-label={
+                            categoryPath === "—"
+                              ? "No category assigned"
+                              : `Category path: ${categoryPath}`
+                          }
+                        >
+                          {categoryPath}
+                        </CategoryPath>
+                        <TableCell role="cell">
+                          <StatusBadge $status={product.status}>
+                            <StatusIndicator aria-hidden="true" />
+                            {product.status === "ACTIVE"
+                              ? "Active"
+                              : product.status === "DRAFT"
+                                ? "Draft"
+                                : "—"}
+                          </StatusBadge>
+                        </TableCell>
+                        <UnavailableValue
+                          role="cell"
+                          aria-label="Completeness not provided by the API"
+                        >
+                          —
+                        </UnavailableValue>
+                        <ModifiedDate role="cell">
+                          {product.lastModifiedAt
+                            ? dateFormatter.format(
+                                new Date(product.lastModifiedAt),
+                              )
+                            : "—"}
+                          {product.lastModifiedAt && (
+                            <ModifiedTime>
+                              {timeFormatter.format(
+                                new Date(product.lastModifiedAt),
+                              )}
+                            </ModifiedTime>
+                          )}
+                        </ModifiedDate>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </ProductTable>
             </TableScroll>
             <TableFooter>
               <FooterText>Showing all {products.length} products</FooterText>
               <DemoNote>
-                Category and completeness are not included in the API response.
+                Product completeness is not included in the API response.
               </DemoNote>
             </TableFooter>
           </>

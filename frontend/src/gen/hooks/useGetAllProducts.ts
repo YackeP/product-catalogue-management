@@ -4,13 +4,13 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { Product } from '../types/Product'
+import type { ProductDto } from '../types/ProductDto'
 import type { QueryKey, QueryClient, QueryObserverOptions, UseQueryResult } from '@tanstack/react-query'
 import { withQueryKey } from '../.kubb/withQueryKey'
 import { getAllProducts } from '../clients/getAllProducts'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
-type GetAllProductsStatus200 = Product[]
+type GetAllProductsStatus200 = ProductDto[]
 
 export const getAllProductsQueryKey = () => [{ url: '/api/products' }] as const
 

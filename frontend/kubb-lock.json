@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "inputs": {
     "src/gen": {
-      "hash": "9ea2c9c67c3ddd8688b5716f13e13e25349b7f62bfafe13776efc747c4a9085f",
+      "hash": "2f4ef5f0fd73a834fb747df6dbd48b5b1ac78a6a9ae0fdb0cc00c3698a1d5d04",
       "sources": [
         "../backend/openapi/openapi.yaml"
       ]
@@ -58,28 +58,44 @@
       "output": "c3e6f89d85e9d2a6d3ca00ef1e300f63f3c3da57bda342bf42f255194afe7126"
     },
     "src/gen/clients/getAllProducts.ts": {
-      "source": "937a0945048653981cefea5b24237b8e95f7c1af3b594d4cf48203acb8544a77",
-      "output": "bb3dac9ddb42c39cfb126aa7152c7ce13f418fdd557436cefba552b28cd1ff37"
+      "source": "16501e8a406e301ad65c5334ebfbd0482cac6032fb0d1679b9f09515065a7919",
+      "output": "ecebd2e8bce1318fa3b98bd7daef2f639a227cabc7a80e3184a202f8f5649156"
+    },
+    "src/gen/clients/getCategoryTree.ts": {
+      "source": "25fa106b52ea1b4be476eba55d0ae50258d86b1d5b1f723fd994700de42c8674",
+      "output": "0284494a83f21650581c4205122c3e4ad2123b75a4726a64c7eee5df35c6d5df"
     },
     "src/gen/clients/index.ts": {
-      "source": "834e977d17b58dbf083802016f807b767f9813ee721aebbee19353ef2df4bbe8",
-      "output": "912cdaa8237c940a0c61c396d6543f07186d6ff324ec3828e9e129568465974c"
+      "source": "447147831acb8f8b22e48a7bc49c2bf19f1b6a98fea8b626a14d74156da88b97",
+      "output": "256fd7f43177f59cae6f871b1db1c632a95f267078fc6b8fc7f4bd562b13641a"
     },
     "src/gen/hooks/index.ts": {
-      "source": "5cb93014414190ec77cb106bc7d0566004adb127b4038412a847f392e185a287",
-      "output": "2686ca037c5effabbe6258e27abf05f91ea87250bc84d57b08daf9c95163585d"
+      "source": "51b4aedec2c232c22a383c646851bb80721c98ee2b3e99eeebe7f2c09fff1a9d",
+      "output": "a787da72d2e3b17e222f34b59b74a882d68ec219fd045a999a64fd5d653a5a7f"
     },
     "src/gen/hooks/useGetAllProducts.ts": {
-      "source": "9d36269ebab7a23801a800a96a87c8463237a90a3cc4811ac32c785df1d5c7ab",
-      "output": "117a21ba5f8e46741a423a912db5e78b6dbce8c4cd424c3b07859c44c0287c8f"
+      "source": "27327ee9f010594563e97345a9ddc1648d55bfe26da28970bc947c245412d1dc",
+      "output": "d733c74052f7a2196418b5f8d4a8872b09b7e6756432e699cb10dcd7b32cd0d1"
     },
-    "src/gen/types/Product.ts": {
-      "source": "3b04dc4150582f4ab7f66dab65080bb5c7b0c58abc43e43dfff588798058c2d6",
-      "output": "4fb976c81e638e3dba1bc2e021b0b65684a8d623fe2b586612cbbc31ed0d84ad"
+    "src/gen/hooks/useGetCategoryTree.ts": {
+      "source": "2c1c9b078e1b98860fdaa3fce59019dc0c4055ff54ece5d9962c8cfff125d876",
+      "output": "16e5a8771e781ca3f6eec10f16c7e69304c60bdc8c5190d873778f9bc5a99148"
+    },
+    "src/gen/types/CategoryDto.ts": {
+      "source": "32aa3f09ef9ff3c1399e3d60b9ecb7891a0c6be376f5c19af5620b2f88c9faa4",
+      "output": "a128324ab74acf84b8939f7a1a89f9695fd94026ab7fb51157a9fa6a5f6050ee"
+    },
+    "src/gen/types/CategoryPathDto.ts": {
+      "source": "e09e58e3860876baca8c8096afc275e737d28edfd3fa38a03d6e75bb3245be1f",
+      "output": "12c419b680363084bbe6e392fea88037514b5bd2939dcac713fb789b48c3bd7a"
+    },
+    "src/gen/types/ProductDto.ts": {
+      "source": "720247b53792094aa52afff66cb49d08d76ce4e6d5c6dec9fa70fd549035a804",
+      "output": "0e14cf80872196c958d07a4a3aebbd5fce634070096dd61692b6fd8d75a68c75"
     },
     "src/gen/types/index.ts": {
-      "source": "73350ccd305a56cf13ed445c73a448664b2e6ed55abb2ecbdf02513e55a9e670",
-      "output": "476056109ab542e10cf9a2d3d0f0fe4bdc501b2fabb62a835457d1ed036af584"
+      "source": "9a3dc87b33fc6c7624b2dd0035e28a8de59a42192153314d607151b21e99808b",
+      "output": "aafdf934db59c5c74eb819a69b1f450775d930332c282b3f04e2c8096150be46"
     }
   }
 }

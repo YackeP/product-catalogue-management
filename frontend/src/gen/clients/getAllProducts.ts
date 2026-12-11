@@ -4,11 +4,11 @@
 */
 
 import type { Options, Unwrappable, RequestResult } from '../.kubb/client'
-import type { Product } from '../types/Product'
+import type { ProductDto } from '../types/ProductDto'
 import { client, withUnwrap, resolveThrowOnError } from '../.kubb/client'
 
 type GetAllProductsResponses = {
-  '200': (Product[]);
+  '200': (ProductDto[]);
 }
 
 /**

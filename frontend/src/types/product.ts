@@ -1,4 +1,4 @@
 export type {
-  Product,
-  ProductStatusEnumKey as ProductStatus,
-} from "../gen/types/Product";
+  ProductDto as Product,
+  ProductDtoStatusEnumKey as ProductStatus,
+} from "../gen/types/ProductDto";
