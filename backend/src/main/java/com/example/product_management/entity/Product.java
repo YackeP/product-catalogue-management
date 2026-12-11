@@ -55,8 +55,24 @@ public class Product {
 	}
 
 	public Product(String ean, String name, Category category, ProductStatus status) {
+		updateDetails(ean, name, category, status);
+	}
+
+	public void updateDetails(String ean, String name, Category category, ProductStatus status) {
+		if (ean == null || !ean.matches("\\d{13}")) {
+			throw new IllegalArgumentException("EAN must contain exactly 13 digits");
+		}
+		if (name == null || name.isBlank()) {
+			throw new IllegalArgumentException("Product name must not be blank");
+		}
+		if (category == null) {
+			throw new IllegalArgumentException("Product category is required");
+		}
+		if (status == null) {
+			throw new IllegalArgumentException("Product status is required");
+		}
 		this.ean = ean;
-		this.name = name;
+		this.name = name.trim();
 		this.category = category;
 		this.status = status;
 	}
@@ -96,6 +112,20 @@ public class Product {
 	}
 
 	public void replaceAttributeValues(Map<AttributeDefinition, List<String>> replacements) {
+		List<AttributeValue> replacementValues = createAttributeValues(replacements);
+		attributeValues.removeIf(existing ->
+			replacements.keySet().stream().anyMatch(definition -> sameDefinition(existing.getDefinition(), definition))
+		);
+		attributeValues.addAll(replacementValues);
+	}
+
+	public void replaceAllAttributeValues(Map<AttributeDefinition, List<String>> replacements) {
+		List<AttributeValue> replacementValues = createAttributeValues(replacements);
+		attributeValues.clear();
+		attributeValues.addAll(replacementValues);
+	}
+
+	private List<AttributeValue> createAttributeValues(Map<AttributeDefinition, List<String>> replacements) {
 		if (replacements == null) {
 			throw new IllegalArgumentException("Attribute value updates are required");
 		}
@@ -124,17 +154,32 @@ public class Product {
 			}
 		}
 
-		attributeValues.removeIf(existing ->
-			replacements.keySet().stream().anyMatch(definition -> sameDefinition(existing.getDefinition(), definition))
-		);
-		attributeValues.addAll(replacementValues);
+		return replacementValues;
 	}
 
 	public List<AttributeDefinition> missingRequiredAttributes() {
+		return missingRequiredAttributes(false);
+	}
+
+	public List<AttributeDefinition> missingRequiredAttributes(boolean includeRequiredDraft) {
 		List<AttributeDefinition> missing = new ArrayList<>();
 		for (Category current = category; current != null; current = current.getParent()) {
 			for (AttributeDefinition definition : current.getAttributeDefinitions()) {
-				if (definition.getRequirement() == AttributeRequirement.REQUIRED
+				if ((definition.getRequirement() == AttributeRequirement.REQUIRED
+					|| (includeRequiredDraft && definition.getRequirement() == AttributeRequirement.REQUIRED_DRAFT))
+					&& attributeValues.stream().noneMatch(value -> sameDefinition(value.getDefinition(), definition))) {
+					missing.add(definition);
+				}
+			}
+		}
+		return List.copyOf(missing);
+	}
+
+	public List<AttributeDefinition> missingRequiredDraftAttributes() {
+		List<AttributeDefinition> missing = new ArrayList<>();
+		for (Category current = category; current != null; current = current.getParent()) {
+			for (AttributeDefinition definition : current.getAttributeDefinitions()) {
+				if (definition.getRequirement() == AttributeRequirement.REQUIRED_DRAFT
 					&& attributeValues.stream().noneMatch(value -> sameDefinition(value.getDefinition(), definition))) {
 					missing.add(definition);
 				}

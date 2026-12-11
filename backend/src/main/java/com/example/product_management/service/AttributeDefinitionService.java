@@ -14,6 +14,9 @@ import com.example.product_management.entity.AttributeValue;
 import com.example.product_management.entity.Category;
 import com.example.product_management.entity.Product;
 import com.example.product_management.entity.ProductStatus;
+import com.example.product_management.exception.ApiValidationException;
+import com.example.product_management.exception.ResourceNotFoundException;
+import com.example.product_management.exception.ValidationIssue;
 import com.example.product_management.repository.AttributeDefinitionRepository;
 import com.example.product_management.repository.AttributeDictionaryEntryRepository;
 import com.example.product_management.repository.AttributeDictionaryRepository;
@@ -71,18 +74,37 @@ public class AttributeDefinitionService {
 		boolean multiValued,
 		Long dictionaryId
 	) {
+		return addDefinition(
+			categoryId, code, name, type,
+			required ? AttributeRequirement.REQUIRED : AttributeRequirement.OPTIONAL,
+			multiValued, dictionaryId
+		);
+	}
+
+	@Transactional
+	public AttributeDefinition addDefinition(
+		Long categoryId,
+		String code,
+		String name,
+		AttributeType type,
+		AttributeRequirement requestedRequirement,
+		boolean multiValued,
+		Long dictionaryId
+	) {
 		Category category = findCategory(categoryId);
 		AttributeDictionary dictionary = findDictionary(type, dictionaryId);
+		if (requestedRequirement == null) {
+			throw new IllegalArgumentException("Attribute requirement is required");
+		}
 		ensureDictionaryAvailable(dictionary, null);
 		String normalizedCode = normalizeCode(code);
 		ensureCodeAvailable(category, normalizedCode, null);
 
 		List<Category> affectedCategories = getCategorySubtree(category);
-		AttributeRequirement requirement = required
-			? (productRepository.existsByCategoryIn(affectedCategories)
+		AttributeRequirement requirement = requestedRequirement == AttributeRequirement.REQUIRED
+			&& productRepository.existsByCategoryIn(affectedCategories)
 				? AttributeRequirement.REQUIRED_DRAFT
-				: AttributeRequirement.REQUIRED)
-			: AttributeRequirement.OPTIONAL;
+				: requestedRequirement;
 		AttributeDefinition definition = new AttributeDefinition(
 			category, normalizedCode, name, type, requirement, multiValued, dictionary
 		);
@@ -155,13 +177,18 @@ public class AttributeDefinitionService {
 			List<Product> activeProducts = productRepository.findAllByCategoryInAndStatus(
 				affectedCategories, ProductStatus.ACTIVE
 			);
-			List<Product> missing = activeProducts.stream()
+			List<ValidationIssue> issues = activeProducts.stream()
 				.filter(product -> product.getAttributeValues().stream()
 					.noneMatch(value -> sameDefinition(value.getDefinition(), definition)))
+				.map(product -> new ValidationIssue(
+					"products." + product.getId() + ".attributeValues." + definition.getId(),
+					"Active product is missing required attribute '" + definition.getCode() + "'"
+				))
 				.toList();
-			if (!missing.isEmpty()) {
-				throw new IllegalStateException(
-					"Cannot make attribute required while active products are missing it"
+			if (!issues.isEmpty()) {
+				throw new ApiValidationException(
+					"Cannot make attribute required while active products are missing it",
+					issues
 				);
 			}
 			return AttributeRequirement.REQUIRED;
@@ -235,12 +262,12 @@ public class AttributeDefinitionService {
 
 	private Category findCategory(Long categoryId) {
 		return categoryRepository.findById(categoryId)
-			.orElseThrow(() -> new IllegalArgumentException("Category not found: " + categoryId));
+			.orElseThrow(() -> new ResourceNotFoundException("Category not found: " + categoryId));
 	}
 
 	private AttributeDefinition findDefinition(Long definitionId) {
 		return attributeDefinitionRepository.findById(definitionId)
-			.orElseThrow(() -> new IllegalArgumentException("Attribute definition not found: " + definitionId));
+			.orElseThrow(() -> new ResourceNotFoundException("Attribute definition not found: " + definitionId));
 	}
 
 	private AttributeDictionary findDictionary(AttributeType type, Long dictionaryId) {
@@ -257,7 +284,7 @@ public class AttributeDefinitionService {
 			throw new IllegalArgumentException("Dictionary attributes must reference a dictionary");
 		}
 		return dictionaryRepository.findById(dictionaryId)
-			.orElseThrow(() -> new IllegalArgumentException("Dictionary not found: " + dictionaryId));
+			.orElseThrow(() -> new ResourceNotFoundException("Dictionary not found: " + dictionaryId));
 	}
 
 	private void ensureDictionaryAvailable(AttributeDictionary dictionary, AttributeDefinition ignored) {

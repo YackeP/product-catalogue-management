@@ -4,54 +4,261 @@ info:
   description: REST API for managing the product catalogue.
   version: v1
 servers:
-- url: http://localhost:8080
-  description: Generated server url
+  - url: http://localhost:8080
+    description: Generated server url
 tags:
-- name: Categories
-  description: Category catalogue operations
-- name: Products
-  description: Product catalogue operations
+  - name: Categories
+    description: Category catalogue operations
+  - name: Products
+    description: Product catalogue operations
 paths:
   /api/products:
     get:
-      tags:
-      - Products
+      tags: [Products]
       summary: List all products
       operationId: getAllProducts
       responses:
         "200":
-          description: OK
+          description: Product summaries with required-attribute completeness counts
           content:
-            '*/*':
+            application/json:
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/ProductDto"
+    post:
+      tags: [Products]
+      summary: Add a product
+      description: A missing status defaults to DRAFT. Attribute values are keyed by attribute definition ID.
+      operationId: addProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductRequest"
+      responses:
+        "201":
+          description: Product created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailDto"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/products/{productId}:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [Products]
+      summary: Get product details
+      operationId: getProduct
+      responses:
+        "200":
+          description: Product details including applicable attribute definitions and values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailDto"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Products]
+      summary: Edit a product
+      description: Replaces the product fields and all attribute values. Attribute values are keyed by definition ID.
+      operationId: editProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductRequest"
+      responses:
+        "200":
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailDto"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [Products]
+      summary: Delete a product
+      operationId: deleteProduct
+      responses:
+        "204":
+          description: Product deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/categories:
     get:
-      tags:
-      - Categories
+      tags: [Categories]
       summary: List categories as a nested tree
       operationId: getCategoryTree
       responses:
         "200":
-          description: OK
+          description: Nested category tree
           content:
-            '*/*':
+            application/json:
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/CategoryDto"
-components:
-  schemas:
-    CategoryPathDto:
-      type: object
-      properties:
-        id:
+    post:
+      tags: [Categories]
+      summary: Add a category
+      operationId: addCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRequest"
+      responses:
+        "201":
+          description: Category created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryDetailDto"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/categories/{categoryId}:
+    parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema:
           type: integer
           format: int64
+    get:
+      tags: [Categories]
+      summary: Get category details
+      operationId: getCategory
+      responses:
+        "200":
+          description: Category details including owned attribute definitions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryDetailDto"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Categories]
+      summary: Edit a category and its attribute definitions
+      description: Definitions with IDs are updated; definitions without IDs are added. Omitted definitions are retained.
+      operationId: editCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRequest"
+      responses:
+        "200":
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryDetailDto"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+components:
+  responses:
+    BadRequest:
+      description: Request is invalid or fails business validation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorDto"
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorDto"
+    Conflict:
+      description: Request conflicts with stored data or state
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorDto"
+  schemas:
+    ApiErrorDto:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiErrorDetailDto"
+    ApiErrorDetailDto:
+      type: object
+      properties:
+        field:
+          type: [string, "null"]
+        message:
+          type: string
+    ProductRequest:
+      type: object
+      properties:
+        ean:
+          type: string
         name:
           type: string
+        categoryId:
+          type: integer
+          format: int64
+        status:
+          oneOf:
+            - $ref: "#/components/schemas/ProductStatus"
+            - type: "null"
+        attributeValues:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
     ProductDto:
       type: object
       properties:
@@ -63,10 +270,7 @@ components:
         name:
           type: string
         status:
-          type: string
-          enum:
-          - DRAFT
-          - ACTIVE
+          $ref: "#/components/schemas/ProductStatus"
         lastModifiedAt:
           type: string
           format: date-time
@@ -74,6 +278,146 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CategoryPathDto"
+        requiredAttributesFilled:
+          type: integer
+        requiredAttributesTotal:
+          type: integer
+    ProductDetailDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        ean:
+          type: string
+        name:
+          type: string
+        status:
+          $ref: "#/components/schemas/ProductStatus"
+        lastModifiedAt:
+          type: string
+          format: date-time
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryPathDto"
+        attributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductAttributeDto"
+    ProductAttributeDto:
+      type: object
+      properties:
+        definitionId:
+          type: integer
+          format: int64
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/AttributeType"
+        requirement:
+          $ref: "#/components/schemas/AttributeRequirement"
+        multiValued:
+          type: boolean
+        dictionaryId:
+          type: [integer, "null"]
+          format: int64
+        dictionaryName:
+          type: [string, "null"]
+        values:
+          type: array
+          items:
+            type: string
+    ProductStatus:
+      type: string
+      enum: [DRAFT, ACTIVE]
+    AttributeType:
+      type: string
+      enum: [TEXT, NUMBER, BOOLEAN, DICTIONARY]
+    AttributeRequirement:
+      type: string
+      enum: [OPTIONAL, REQUIRED_DRAFT, REQUIRED]
+    CategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        parentId:
+          type: [integer, "null"]
+          format: int64
+        attributeDefinitions:
+          type: [array, "null"]
+          items:
+            $ref: "#/components/schemas/CategoryAttributeDefinitionRequest"
+    CategoryAttributeDefinitionRequest:
+      type: object
+      properties:
+        id:
+          type: [integer, "null"]
+          format: int64
+        code:
+          type: [string, "null"]
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/AttributeType"
+        requirement:
+          $ref: "#/components/schemas/AttributeRequirement"
+        multiValued:
+          type: boolean
+        dictionaryId:
+          type: [integer, "null"]
+          format: int64
+    CategoryDetailDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        parentId:
+          type: [integer, "null"]
+          format: int64
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategorySummaryDto"
+        attributeDefinitions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttributeDefinitionDto"
+    CategorySummaryDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    AttributeDefinitionDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/AttributeType"
+        requirement:
+          $ref: "#/components/schemas/AttributeRequirement"
+        multiValued:
+          type: boolean
+        dictionaryId:
+          type: [integer, "null"]
+          format: int64
+        dictionaryName:
+          type: [string, "null"]
     CategoryDto:
       type: object
       properties:
@@ -86,3 +430,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CategoryDto"
+    CategoryPathDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string

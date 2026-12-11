@@ -14,6 +14,7 @@ import com.example.product_management.entity.AttributeType;
 import com.example.product_management.entity.Category;
 import com.example.product_management.entity.Product;
 import com.example.product_management.entity.ProductStatus;
+import com.example.product_management.exception.ApiValidationException;
 import com.example.product_management.repository.CategoryRepository;
 import com.example.product_management.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -63,7 +64,7 @@ class AttributeEditingTest {
 
 		assertEquals(AttributeRequirement.REQUIRED, definition.getRequirement());
 		assertThrows(
-			IllegalStateException.class,
+			ApiValidationException.class,
 			() -> productService.updateAttributeValues(product.getId(), Map.of())
 		);
 	}
@@ -78,7 +79,7 @@ class AttributeEditingTest {
 
 		assertFalse(activeProducts.isEmpty());
 		assertThrows(
-			IllegalStateException.class,
+			ApiValidationException.class,
 			() -> attributeDefinitionService.editDefinition(
 				definition.getId(), "Publisher", AttributeType.TEXT,
 				AttributeRequirement.REQUIRED, false

@@ -11,6 +11,8 @@ public record ProductDto(
 	String name,
 	ProductStatus status,
 	Instant lastModifiedAt,
-	List<CategoryPathDto> categories
+	List<CategoryPathDto> categories,
+	int requiredAttributesFilled,
+	int requiredAttributesTotal
 ) {
 }

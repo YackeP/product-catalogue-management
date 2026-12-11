@@ -45,7 +45,22 @@ public class Category {
 	}
 
 	public Category(String name, Category parent) {
-		this.name = name;
+		updateDetails(name, parent);
+	}
+
+	public void updateDetails(String name, Category parent) {
+		if (name == null || name.isBlank()) {
+			throw new IllegalArgumentException("Category name must not be blank");
+		}
+		if (name.trim().length() > 200) {
+			throw new IllegalArgumentException("Category name must not exceed 200 characters");
+		}
+		for (Category current = parent; current != null; current = current.getParent()) {
+			if (current == this || (id != null && id.equals(current.getId()))) {
+				throw new IllegalArgumentException("Category cannot be moved beneath itself");
+			}
+		}
+		this.name = name.trim();
 		this.parent = parent;
 	}
 

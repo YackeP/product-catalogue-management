@@ -11,6 +11,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
 	List<Product> findAllByOrderByIdAsc();
 
+	boolean existsByEan(String ean);
+
+	boolean existsByEanAndIdNot(String ean, Long id);
+
 	boolean existsByCategoryIn(List<Category> categories);
 
 	List<Product> findAllByCategoryInAndStatus(List<Category> categories, ProductStatus status);
