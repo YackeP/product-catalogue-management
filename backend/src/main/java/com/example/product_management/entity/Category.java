@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -34,6 +35,9 @@ public class Category {
 	@OrderBy("name ASC")
 	private List<Category> children = new ArrayList<>();
 
+	@OneToMany(mappedBy = "category", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<AttributeDefinition> attributeDefinitions = new ArrayList<>();
+
 	@OneToMany(mappedBy = "category")
 	private List<Product> products = new ArrayList<>();
 
@@ -63,5 +67,21 @@ public class Category {
 
 	public List<Product> getProducts() {
 		return products;
+	}
+
+	public List<AttributeDefinition> getAttributeDefinitions() {
+		return attributeDefinitions;
+	}
+
+	public void addAttributeDefinition(AttributeDefinition definition) {
+		if (definition == null || definition.getCategory() != this) {
+			throw new IllegalArgumentException("Attribute definition must belong to this category");
+		}
+		boolean duplicateCode = attributeDefinitions.stream()
+			.anyMatch(existing -> existing.getCode().equalsIgnoreCase(definition.getCode()));
+		if (duplicateCode) {
+			throw new IllegalArgumentException("Attribute code already exists in this category");
+		}
+		attributeDefinitions.add(definition);
 	}
 }
