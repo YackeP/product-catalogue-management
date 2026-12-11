@@ -6,7 +6,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { CategoryPathLinks } from "../components/CategoryPathLinks";
 import {
-  Actions,
   Button,
   AttributeMeta,
   AttributeName,
@@ -87,7 +86,6 @@ function ProductDetail({ productId }: Props) {
   const required = data.attributes.filter(
     (attribute) => attribute.requirement !== "OPTIONAL",
   ).length;
-  const lastCategory = data.categories.at(-1);
   const completeness =
     required === 0 ? 100 : Math.round((filled / required) * 100);
 
@@ -284,17 +282,6 @@ function ProductDetail({ productId }: Props) {
           )}
         </SectionBody>
       </SectionCard>
-
-      {lastCategory && (
-        <Actions>
-          <Link
-            to="/categories/$categoryId"
-            params={{ categoryId: String(lastCategory.id) }}
-          >
-            View category
-          </Link>
-        </Actions>
-      )}
     </Page>
   );
 }

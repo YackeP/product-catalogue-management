@@ -80,6 +80,7 @@ export const HeaderActions = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 9px;
+  justify-content: end;
 
   @media (max-width: 720px) {
     width: 100%;

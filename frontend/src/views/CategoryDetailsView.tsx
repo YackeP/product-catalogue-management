@@ -9,7 +9,6 @@ import { categoryLinkStyles } from "../components/CategoryLink.styles";
 import { flattenCategoryOptions } from "../utils/categoryOptions";
 import { findCategoryTrail } from "../utils/categoryTree";
 import {
-  Actions,
   AttributeMeta,
   AttributeName,
   AttributeTable,
@@ -169,6 +168,39 @@ function CategoryDetailsView({ categoryId }: Props) {
           </Subtitle>
         </div>
         <HeaderActions>
+          <Button
+            data-variant="secondary"
+            onClick={() =>
+              void navigate({
+                to: "/products",
+                search: {
+                  category: String(category.data.id),
+                  search: undefined,
+                  status: undefined,
+                  page: 1,
+                  sort: "name",
+                },
+              })
+            }
+          >
+            View products in this category tree
+          </Button>
+          {hasDraftRequired && (
+            <Button
+              data-variant="secondary"
+              onClick={() =>
+                void navigate({
+                  to: "/products/missing-required",
+                  search: {
+                    category: String(category.data.id),
+                    status: "ACTIVE",
+                  },
+                })
+              }
+            >
+              Review incomplete active products
+            </Button>
+          )}
           <Button
             data-variant="secondary"
             onClick={() => void navigate({ to: "/categories/new" })}
@@ -333,28 +365,6 @@ function CategoryDetailsView({ categoryId }: Props) {
         </SectionBody>
       </SectionCard>
 
-      <Actions>
-        <Link
-          to="/products"
-          search={{
-            category: String(category.data.id),
-            search: undefined,
-            status: undefined,
-            page: 1,
-            sort: "name",
-          }}
-        >
-          View products in this category tree
-        </Link>
-        {hasDraftRequired && (
-          <Link
-            to="/products/missing-required"
-            search={{ category: String(category.data.id), status: "ACTIVE" }}
-          >
-            Review incomplete active products
-          </Link>
-        )}
-      </Actions>
     </Page>
   );
 }

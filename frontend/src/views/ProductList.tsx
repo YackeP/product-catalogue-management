@@ -9,7 +9,6 @@ import {
   Actions,
   Button,
   Field,
-  LinkButton,
 } from "./Common.styles";
 import {
   CategoryPath,
@@ -102,9 +101,12 @@ function ProductList({ missingRequired = false }: Props) {
           </PageDescription>
         </PageIntro>
         <Actions>
-          <LinkButton as={Link} to="/products/missing-required">
+          <Button
+            data-variant="secondary"
+            onClick={() => void navigate({ to: "/products/missing-required" })}
+          >
             Missing required attributes
-          </LinkButton>
+          </Button>
           <Button onClick={() => void navigate({ to: "/products/new" })}>
             Add product
           </Button>
