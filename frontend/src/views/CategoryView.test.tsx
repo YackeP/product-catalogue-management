@@ -8,13 +8,76 @@ import CategoryView from "./CategoryView";
 
 const api = "http://localhost:3000";
 
-describe("CategoryView form", () => {
+describe("CategoryView", () => {
   beforeEach(() => {
     server.use(
       http.get(`${api}/api/categories`, () =>
         HttpResponse.json([{ id: 1, name: "Books", children: [] }]),
       ),
     );
+  });
+
+  it("renders the category index independently", async () => {
+    renderWithProviders(<CategoryView />);
+
+    expect(await screen.findByText("Books")).toBeTruthy();
+    expect(screen.getByText("1 categories")).toBeTruthy();
+  });
+
+  it("renders category details with inherited attributes", async () => {
+    server.use(
+      http.get(`${api}/api/categories`, () =>
+        HttpResponse.json([
+          {
+            id: 1,
+            name: "Root",
+            children: [{ id: 2, name: "Books", children: [] }],
+          },
+        ]),
+      ),
+      http.get(`${api}/api/categories/2`, () =>
+        HttpResponse.json({
+          id: 2,
+          name: "Books",
+          parentId: 1,
+          children: [],
+          attributeDefinitions: [
+            {
+              id: 42,
+              code: "author",
+              name: "Author",
+              type: "TEXT",
+              requirement: "REQUIRED",
+              multiValued: false,
+            },
+          ],
+        }),
+      ),
+      http.get(`${api}/api/categories/1`, () =>
+        HttpResponse.json({
+          id: 1,
+          name: "Root",
+          parentId: null,
+          children: [],
+          attributeDefinitions: [
+            {
+              id: 41,
+              code: "language",
+              name: "Language",
+              type: "TEXT",
+              requirement: "OPTIONAL",
+              multiValued: false,
+            },
+          ],
+        }),
+      ),
+    );
+    renderWithProviders(<CategoryView categoryId="2" />);
+
+    expect(await screen.findByText("Author")).toBeTruthy();
+    expect(await screen.findByText("Language")).toBeTruthy();
+    expect(screen.getByText("Inherited")).toBeTruthy();
+    expect(screen.getByText("Defined here")).toBeTruthy();
   });
 
   it("shows a required-name validation message and does not submit", async () => {

@@ -2,8 +2,9 @@ import { HeadingLevel } from "@ariakit/react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useGetAllProducts, useGetCategoryTree } from "../gen/hooks";
-import type { CategoryDto } from "../gen/types";
 import { CategoryPathLinks } from "../components/CategoryPathLinks";
+import { flattenCategoryOptions } from "../utils/categoryOptions";
+import { getProductListPage } from "../utils/productListData";
 import {
   Actions,
   Button,
@@ -59,76 +60,13 @@ function ProductList({ missingRequired = false }: Props) {
   const search = useSearch({ from: "/products" });
   const { data: products, error, isError, isPending } = useGetAllProducts();
   const { data: categoryTree } = useGetCategoryTree();
-  const pageSize = 20;
-
-  const categories = useMemo(() => {
-    const result: Array<{ id: number; path: string }> = [];
-    const visit = (nodes: CategoryDto[], parents: string[]) => {
-      for (const node of nodes) {
-        const path = [...parents, node.name];
-        result.push({ id: node.id, path: path.join(" > ") });
-        visit(node.children, path);
-      }
-    };
-    visit(categoryTree ?? [], []);
-    return result;
-  }, [categoryTree]);
-
-  const selectedCategoryIds = useMemo(() => {
-    if (!search.category) return new Set<string>();
-    const result = new Set<string>();
-    const visit = (nodes: CategoryDto[], include: boolean) => {
-      for (const node of nodes) {
-        const selected = include || String(node.id) === search.category;
-        if (selected) result.add(String(node.id));
-        visit(node.children, selected);
-      }
-    };
-    visit(categoryTree ?? [], false);
-    return result;
-  }, [categoryTree, search.category]);
-
-  const visibleProducts = useMemo(() => {
-    let result = products ? [...products] : [];
-    const query = search.search?.trim().toLocaleLowerCase() ?? "";
-    if (query) {
-      result = result.filter((product) =>
-        product.name.toLocaleLowerCase().includes(query) ||
-        product.ean.toLocaleLowerCase().includes(query),
-      );
-    }
-    if (search.status) {
-      result = result.filter((product) => product.status === search.status);
-    }
-    if (search.category) {
-      result = result.filter((product) =>
-        product.categories.some((category) => selectedCategoryIds.has(String(category.id))),
-      );
-    }
-    if (missingRequired) {
-      result = result.filter(
-        (product) =>
-          (product.requiredAttributesFilled ?? 0) <
-          (product.requiredAttributesTotal ?? 0),
-      );
-    }
-    result.sort((left, right) => {
-      if (search.sort === "modified") {
-        return (
-          new Date(right.lastModifiedAt).getTime() -
-          new Date(left.lastModifiedAt).getTime()
-        );
-      }
-      return left.name.localeCompare(right.name);
-    });
-    return result;
-  }, [products, search, missingRequired, selectedCategoryIds]);
-
-  const pageCount = Math.max(1, Math.ceil(visibleProducts.length / pageSize));
-  const page = Math.min(search.page ?? 1, pageCount);
-  const pagedProducts = visibleProducts.slice(
-    (page - 1) * pageSize,
-    page * pageSize,
+  const categories = useMemo(
+    () => flattenCategoryOptions(categoryTree),
+    [categoryTree],
+  );
+  const { visibleProducts, page, pageCount, pagedProducts } = useMemo(
+    () => getProductListPage(products, categoryTree, search, missingRequired),
+    [products, categoryTree, search, missingRequired],
   );
   const productCount = isPending
     ? "Loading"

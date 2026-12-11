@@ -1,13 +1,18 @@
+import { css } from "styled-components";
 import styled from "styled-components";
+
+export const mobilePagePadding = css`
+  @media (max-width: 640px) {
+    padding: 36px 16px 48px;
+  }
+`;
 
 export const Page = styled.main`
   margin: 0 auto;
   max-width: 1320px;
   padding: 42px clamp(24px, 5vw, 72px) 72px;
 
-  @media (max-width: 640px) {
-    padding: 36px 16px 48px;
-  }
+  ${mobilePagePadding}
 `;
 
 export const Header = styled.header`

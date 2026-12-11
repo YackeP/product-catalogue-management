@@ -1,15 +1,14 @@
 import { Heading, Role } from "@ariakit/react";
 import styled from "styled-components";
 import type { ProductStatus } from "../types/product";
+import { mobilePagePadding } from "./Common.styles";
 
 export const MainContent = styled(Role.main)`
   margin: 0 auto;
   max-width: 1440px;
   padding: 52px clamp(24px, 6vw, 88px) 72px;
 
-  @media (max-width: 640px) {
-    padding: 36px 16px 48px;
-  }
+  ${mobilePagePadding}
 `;
 
 export const PageHeading = styled(Role.div)`
