@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -96,7 +97,7 @@ public class CategoryController {
 		)
 	})
 	public ResponseEntity<CategoryDetailDto> addCategory(
-		@RequestBody CategoryRequest request,
+		@Valid @RequestBody CategoryRequest request,
 		UriComponentsBuilder uriBuilder
 	) {
 		CategoryDetailDto category = categoryService.addCategory(request);
@@ -136,7 +137,10 @@ public class CategoryController {
 			)
 		)
 	})
-	public CategoryDetailDto editCategory(@PathVariable Long categoryId, @RequestBody CategoryRequest request) {
+	public CategoryDetailDto editCategory(
+		@PathVariable Long categoryId,
+		@Valid @RequestBody CategoryRequest request
+	) {
 		return categoryService.editCategory(categoryId, request);
 	}
 }

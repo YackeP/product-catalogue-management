@@ -1,6 +1,7 @@
 package com.example.product_management.controller;
 
 import java.util.List;
+import java.util.Objects;
 
 import com.example.product_management.dto.ApiErrorDetailDto;
 import com.example.product_management.dto.ApiErrorDto;
@@ -9,9 +10,10 @@ import com.example.product_management.exception.ResourceNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
@@ -68,6 +70,30 @@ public class ApiExceptionHandler {
 			.toList();
 		return ResponseEntity.badRequest().body(new ApiErrorDto(
 			"VALIDATION_FAILED", exception.getMessage(), details
+		));
+	}
+
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<ApiErrorDto> handleBeanValidation(MethodArgumentNotValidException exception) {
+		List<ApiErrorDetailDto> details = exception.getBindingResult().getFieldErrors().stream()
+			.map(error -> new ApiErrorDetailDto(
+				error.getField(),
+				Objects.requireNonNullElse(error.getDefaultMessage(), "Invalid value")
+			))
+			.toList();
+		if (details.isEmpty()) {
+			details = exception.getBindingResult().getGlobalErrors().stream()
+				.map(error -> new ApiErrorDetailDto(
+					null,
+					Objects.requireNonNullElse(error.getDefaultMessage(), "Request is invalid")
+				))
+				.toList();
+		}
+		if (details.isEmpty()) {
+			details = List.of(new ApiErrorDetailDto(null, "Request validation failed"));
+		}
+		return ResponseEntity.badRequest().body(new ApiErrorDto(
+			"VALIDATION_FAILED", "Request validation failed", details
 		));
 	}
 

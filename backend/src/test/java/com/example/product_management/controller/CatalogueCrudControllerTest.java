@@ -147,6 +147,25 @@ class CatalogueCrudControllerTest {
 	}
 
 	@Test
+	void beanValidationReturnsTheUnifiedErrorDtoWithFieldDetails() throws Exception {
+		mockMvc.perform(post("/api/products")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{
+					  "ean": "9900000000005",
+					  "name": " ",
+					  "categoryId": 1,
+					  "status": "DRAFT",
+					  "attributeValues": {}
+					}
+					"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+			.andExpect(jsonPath("$.details[0].field").value("name"))
+			.andExpect(jsonPath("$.details[0].message").exists());
+	}
+
+	@Test
 	void invalidActiveProductCreationReturnsDetailedUnifiedError() throws Exception {
 		Category category = categoryRepository.saveAndFlush(new Category("Required field category", null));
 		CategoryRequest updateCategory = new CategoryRequest(

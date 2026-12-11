@@ -1,6 +1,7 @@
 package com.example.product_management.docs;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -31,9 +32,15 @@ class OpenApiDocumentationTest {
 				.value("integer"))
 			.andExpect(jsonPath("$.components.schemas.ProductDto.properties.requiredAttributesTotal.type")
 				.value("integer"))
+			.andExpect(jsonPath("$.components.schemas.ProductDto.required")
+				.value(hasItems("id", "ean", "name", "status", "lastModifiedAt", "categories")))
 			.andExpect(jsonPath("$.components.schemas.ApiErrorDto.properties.code.type").value("string"))
+			.andExpect(jsonPath("$.components.schemas.ApiErrorDto.required")
+				.value(hasItems("code", "message", "details")))
 			.andExpect(jsonPath("$.components.schemas.ApiErrorDto.properties.details.items['$ref']")
 				.value("#/components/schemas/ApiErrorDetailDto"))
+			.andExpect(jsonPath("$.components.schemas.ApiErrorDetailDto.properties.field.type[1]").value("null"))
+			.andExpect(jsonPath("$.components.schemas.ProductRequest.properties.status.type[1]").value("null"))
 			.andExpect(jsonPath("$.components.schemas.ProductDto.properties.categories.items['$ref']")
 				.value("#/components/schemas/CategoryPathDto"))
 			.andExpect(jsonPath("$.paths['/api/products/{productId}'].put.responses.400.content")

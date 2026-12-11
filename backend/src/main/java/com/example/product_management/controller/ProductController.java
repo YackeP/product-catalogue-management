@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -100,7 +101,7 @@ public class ProductController {
 		)
 	})
 	public ResponseEntity<ProductDetailDto> addProduct(
-		@RequestBody ProductRequest request,
+		@Valid @RequestBody ProductRequest request,
 		UriComponentsBuilder uriBuilder
 	) {
 		ProductDetailDto product = productService.addProduct(request);
@@ -140,7 +141,10 @@ public class ProductController {
 			)
 		)
 	})
-	public ProductDetailDto editProduct(@PathVariable Long productId, @RequestBody ProductRequest request) {
+	public ProductDetailDto editProduct(
+		@PathVariable Long productId,
+		@Valid @RequestBody ProductRequest request
+	) {
 		return productService.editProduct(productId, request);
 	}
 

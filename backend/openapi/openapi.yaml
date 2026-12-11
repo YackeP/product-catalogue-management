@@ -223,6 +223,7 @@ components:
   schemas:
     ApiErrorDto:
       type: object
+      required: [code, message, details]
       properties:
         code:
           type: string
@@ -234,6 +235,7 @@ components:
             $ref: "#/components/schemas/ApiErrorDetailDto"
     ApiErrorDetailDto:
       type: object
+      required: [message]
       properties:
         field:
           type: [string, "null"]
@@ -241,6 +243,7 @@ components:
           type: string
     ProductRequest:
       type: object
+      required: [ean, name, categoryId]
       properties:
         ean:
           type: string
@@ -261,6 +264,7 @@ components:
               type: string
     ProductDto:
       type: object
+      required: [id, ean, name, status, lastModifiedAt, categories]
       properties:
         id:
           type: integer
@@ -284,6 +288,7 @@ components:
           type: integer
     ProductDetailDto:
       type: object
+      required: [id, ean, name, status, lastModifiedAt, categories, attributes]
       properties:
         id:
           type: integer
@@ -307,6 +312,7 @@ components:
             $ref: "#/components/schemas/ProductAttributeDto"
     ProductAttributeDto:
       type: object
+      required: [definitionId, code, name, type, requirement, multiValued, values]
       properties:
         definitionId:
           type: integer
@@ -341,6 +347,7 @@ components:
       enum: [OPTIONAL, REQUIRED_DRAFT, REQUIRED]
     CategoryRequest:
       type: object
+      required: [name]
       properties:
         name:
           type: string
@@ -353,6 +360,7 @@ components:
             $ref: "#/components/schemas/CategoryAttributeDefinitionRequest"
     CategoryAttributeDefinitionRequest:
       type: object
+      required: [name, type, requirement, multiValued]
       properties:
         id:
           type: [integer, "null"]
@@ -372,6 +380,7 @@ components:
           format: int64
     CategoryDetailDto:
       type: object
+      required: [id, name, children, attributeDefinitions]
       properties:
         id:
           type: integer
@@ -391,6 +400,7 @@ components:
             $ref: "#/components/schemas/AttributeDefinitionDto"
     CategorySummaryDto:
       type: object
+      required: [id, name]
       properties:
         id:
           type: integer
@@ -399,6 +409,7 @@ components:
           type: string
     AttributeDefinitionDto:
       type: object
+      required: [id, code, name, type, requirement, multiValued]
       properties:
         id:
           type: integer
@@ -420,6 +431,7 @@ components:
           type: [string, "null"]
     CategoryDto:
       type: object
+      required: [id, name, children]
       properties:
         id:
           type: integer
@@ -432,6 +444,7 @@ components:
             $ref: "#/components/schemas/CategoryDto"
     CategoryPathDto:
       type: object
+      required: [id, name]
       properties:
         id:
           type: integer
