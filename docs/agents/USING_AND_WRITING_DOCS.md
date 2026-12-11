@@ -19,8 +19,10 @@ Przyjmij następującą kolejność źródeł:
 ## Zasady dokumentowania
 
 - Pisz po polsku, zwięźle i rzeczowo.
+- Nazwy encji domenowych, takie jak `Product`, `Category` i `Attribute` (również `Products`, `Categories` i `Attributes`), zapisuj wielką literą, gdy odnoszą się do modeli systemu.
 - Opisuj wymagania, decyzje i kryteria weryfikacji; unikaj opisów implementacji, które szybko się dezaktualizują.
 - Używaj krótkich nagłówków i list.
+- Przypadki użycia zapisuj w `docs/use_cases/`, korzystając z katalogu i szablonu w jego `README.md`.
 - Nie powielaj tej samej informacji w wielu dokumentach. Jeśli treść dotyczy całego projektu, umieść ją w katalogu głównym lub w `docs/`; jeśli dotyczy jednego komponentu, umieść ją w jego README.
 - Zapisuj większe decyzje podjęte w trakcie wykowania projektu w plikach ADR. Każda notatka powinna wskazywać kontekst, decyzję, rozważane alternatywy i konsekwencje.
 
@@ -41,8 +43,10 @@ Nadaj plikowi kolejny numer, np. `0001-choice-of-database.md`, i zawieraj w nim:
 
 1. Tytuł oraz status: `proposal`, `accepted` lub `superseded`.
 2. Kontekst i opis problemu.
-3. Podjętą decyzję.
-4. Rozważane alternatywy.
-5. Pozytywne i negatywne konsekwencje.
+3. Rozważane możliwości oraz ich zalety, wady i konsekwencje.
+4. Decyzję.
+5. Pozytywne i negatywne konsekwencje wybranego rozwiązania.
 
 Nie zastępuj ani nie przepisuj zatwierdzonego ADR bez osobnej decyzji. Jeśli nowa zmiana zastępuje poprzednią decyzję zapisaną w ADRze, zapisz ją jako kolejny ADR i oznacz poprzednią jako `superseded` ze wskazaniem ADRa który go zastępuje.
+
+Gdy wybór należy do użytkownika lub zespołu, agent nie może podejmować go samodzielnie ani przedstawiać własnej preferencji jako decyzji. Najpierw opisz kontekst i realne możliwości wraz z ich konsekwencjami, tak aby użytkownik mógł świadomie wybrać. W sekcji decyzji zapisz wtedy, że wybór pozostaje otwarty, a ADR oznacz jako `proposal`. Dopiero po wskazaniu wyboru przez użytkownika zapisz go jako decyzję i odpowiednio zmień status ADR.

@@ -17,7 +17,7 @@ Brakującym punktem wiedzy są wymagania zespołu zarządzającego katalogiem. O
 
 System nie będzie w stanie samoczynnie zmienić statusu Produktu na `DRAFT`, wymagane będzie bezpośrednia akcja użytkownika. Również utrzymana będzie zasada, że Produkt `ACTIVE` musi mieć wypełnione wszystkie wymagane Atrybuty.
 
-W sytuacji, gdzie użytkownik chce dodać Kategorię wymaganą, ORAZ Kategoria lub jej dzieci zawierają Produkty, Kategoria dostanie status `REQUIRED_DRAFT`. Atrybuty zdefiniowane jako `REQUIRED_DRAFT` są wymagane w nowych Produktach. Status Atrybutu można zmienić z `REQUIRED_DRAFT` na `REQUIRED` tylko w momencie, gdy wszystkie używające tego Atrybutu Produkty ze statusem `ACTIVE` mają jakąś wartość dla tego Atrybutu. Użytkownicy będą w stanie dostać się do ekranu pokazującego wszystkie Produkty, które wymagają wartości Atrybutu.
+W sytuacji, gdzie użytkownik chce dodać Kategorię wymaganą, ORAZ Kategoria lub jej dzieci zawierają Produkty, Kategoria dostanie status `REQUIRED_DRAFT`. Atrybuty zdefiniowane jako `REQUIRED_DRAFT` są wymagane w nowych Produktach. Nie są wymagane podczas edycji ani zmiany Kategorii istniejącego Produktu. Status Atrybutu można zmienić z `REQUIRED_DRAFT` na `REQUIRED` tylko w momencie, gdy wszystkie używające tego Atrybutu Produkty ze statusem `ACTIVE` mają jakąś wartość dla tego Atrybutu. Użytkownicy będą w stanie dostać się do ekranu pokazującego wszystkie Produkty, które wymagają wartości Atrybutu.
 
 Zmiana Kategorii pojedynczego Produktu `ACTIVE` na Kategorię wymagającą brakujących Atrybutów zostanie odrzucona bez częściowego zapisu. Użytkownik może najpierw uzupełnić brakujące wartości które są wymagane przez drugą Kategorię, albo jawnie zmienić Produkt na `DRAFT` i wykonać przeniesienie. 
 
