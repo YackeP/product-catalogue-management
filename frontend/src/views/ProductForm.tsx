@@ -859,8 +859,7 @@ function ProductForm({ productId }: Props) {
                                     role="note"
                                     $tone="warning"
                                   >
-                                    Migration: this attribute is not required
-                                    when editing an existing product.
+                                    Migration pending: this attribute should be updated as soon as possible.
                                   </FieldMessage>
                                 )}
                               </FieldFeedback>

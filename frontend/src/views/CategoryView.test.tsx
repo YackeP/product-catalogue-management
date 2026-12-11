@@ -40,6 +40,17 @@ describe("CategoryView form", () => {
     expect(submitCategory).not.toHaveBeenCalled();
   });
 
+  it("shows a field validation message only once after blur", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CategoryView categoryId="new" />);
+
+    const nameInput = screen.getByLabelText("Name");
+    await user.type(nameInput, " ");
+    await user.tab();
+
+    expect(screen.getByText("Category name is required.")).toBeTruthy();
+  });
+
   it("only offers Optional and Required for new attribute definitions", async () => {
     const user = userEvent.setup();
     renderWithProviders(<CategoryView categoryId="new" />);

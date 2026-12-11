@@ -41,7 +41,7 @@ export function validationMessages(errors: readonly unknown[]): string[] {
 export function validationMessage(
   errors: readonly unknown[],
 ): string | undefined {
-  const messages = validationMessages(errors);
+  const messages = [...new Set(validationMessages(errors))];
   return messages.length > 0 ? messages.join(" ") : undefined;
 }
 

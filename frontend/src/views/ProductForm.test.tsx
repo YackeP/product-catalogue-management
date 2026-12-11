@@ -75,6 +75,17 @@ describe("ProductForm", () => {
     expect(submitProduct).not.toHaveBeenCalled();
   });
 
+  it("shows a field validation message only once after blur", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ProductForm />);
+
+    const nameInput = screen.getByLabelText("Name");
+    await user.type(nameInput, " ");
+    await user.tab();
+
+    expect(screen.getByText("Product name is required.")).toBeTruthy();
+  });
+
   it("maps an unrecognized backend attribute path to the field named in its message", async () => {
     const submitProduct = vi.fn();
     const serverMessage = "Required attribute 'author' must have a value";
