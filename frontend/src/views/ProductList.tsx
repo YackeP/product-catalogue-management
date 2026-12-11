@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useGetAllProducts, useGetCategoryTree } from "../gen/hooks";
 import type { CategoryDto } from "../gen/types";
+import { CategoryPathLinks } from "../components/CategoryPathLinks";
 import {
   Actions,
   Button,
@@ -281,9 +282,6 @@ function ProductList({ missingRequired = false }: Props) {
                 </TableHead>
                 <TableBody role="rowgroup">
                   {pagedProducts.map((product) => {
-                    const categoryPath =
-                      product.categories.map((category) => category.name).join(" > ") ||
-                      "—";
                     return (
                       <TableRow key={String(product.id)} role="row">
                         <ProductName role="cell">
@@ -295,7 +293,16 @@ function ProductList({ missingRequired = false }: Props) {
                           </Link>
                         </ProductName>
                         <ProductEan role="cell">{product.ean}</ProductEan>
-                        <CategoryPath role="cell">{categoryPath}</CategoryPath>
+                        <CategoryPath role="cell">
+                          {product.categories.length > 0
+                            ? (
+                                <CategoryPathLinks
+                                  categories={product.categories}
+                                  separator=">"
+                                />
+                              )
+                            : "—"}
+                        </CategoryPath>
                         <TableCell role="cell">
                           <StatusBadge $status={product.status}>
                             <StatusIndicator aria-hidden="true" />
