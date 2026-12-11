@@ -1,7 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import { useForm, useSelector } from "@tanstack/react-form";
+import { z } from "zod";
 import { getCategory } from "../gen/clients/getCategory";
 import {
   getAllProductsQueryKey,
@@ -15,13 +16,17 @@ import type {
   CategoryDto,
   ProductAttributeDto,
 } from "../gen/types";
-import { apiErrorMessage } from "../utils/apiErrorMessage";
+import {
+  mapApiValidationError,
+  validationMessage,
+} from "../utils/formValidation";
 import { flattenCategoryOptions } from "../utils/categoryOptions";
 import {
   Actions,
   Button,
   ErrorBox,
   Field,
+  FieldMessage,
   FormGrid,
   FormSection,
   FormSectionDescription,
@@ -56,6 +61,14 @@ type Attribute = {
   multiValued: boolean;
   dictionaryId?: number | null;
   dictionaryName?: string | null;
+};
+
+type ProductFormValues = {
+  ean: string;
+  name: string;
+  categoryId: string;
+  status: "DRAFT" | "ACTIVE";
+  attributeValues: Record<string, string[]>;
 };
 
 function mapDefinition(
@@ -101,35 +114,245 @@ function ProductForm({ productId }: Props) {
   const addProduct = useAddProduct();
   const editProduct = useEditProduct();
 
-  const [ean, setEan] = useState("");
-  const [name, setName] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
   const [attributes, setAttributes] = useState<Attribute[]>([]);
-  const [values, setValues] = useState<Record<string, string[]>>({});
-  const [error, setError] = useState("");
+  const [serverFieldErrors, setServerFieldErrors] = useState<
+    Record<string, string[]>
+  >({});
+  const [formErrors, setFormErrors] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState("");
+  const [loadingAttributes, setLoadingAttributes] = useState(false);
   const [initialized, setInitialized] = useState(false);
+  const productSchema = useMemo(
+    () =>
+      z
+        .object({
+          ean: z
+            .string()
+            .trim()
+            .regex(/^\d{13}$/, "EAN must contain exactly 13 digits."),
+          name: z.string().trim().min(1, "Product name is required."),
+          categoryId: z
+            .string()
+            .min(1, "Category is required.")
+            .refine(
+              (value) => Number.isInteger(Number(value)) && Number(value) > 0,
+              "Select a valid category.",
+            ),
+          status: z.enum(["DRAFT", "ACTIVE"]),
+          attributeValues: z.record(z.string(), z.array(z.string())),
+        })
+        .superRefine((value, context) => {
+          for (const attribute of attributes) {
+            const key = String(attribute.id);
+            const attributeValues = value.attributeValues[key] ?? [];
+            const requiredForActivation =
+              value.status === "ACTIVE" &&
+              (attribute.requirement === "REQUIRED" ||
+                (!productId && attribute.requirement === "REQUIRED_DRAFT"));
+            const requiredForDraftCreation =
+              !productId &&
+              value.status === "DRAFT" &&
+              attribute.requirement === "REQUIRED_DRAFT";
+            const path = ["attributeValues", key];
+
+            if (
+              (requiredForActivation || requiredForDraftCreation) &&
+              attributeValues.length === 0
+            ) {
+              context.addIssue({
+                code: "custom",
+                path,
+                message: requiredForActivation
+                  ? `${attribute.name} is required to set the product to Active.`
+                  : `${attribute.name} is required when creating a product.`,
+              });
+            }
+            if (!attribute.multiValued && attributeValues.length > 1) {
+              context.addIssue({
+                code: "custom",
+                path,
+                message: `${attribute.name} accepts only one value.`,
+              });
+            }
+            if (
+              attribute.type === "NUMBER" &&
+              attributeValues.some(
+                (item) =>
+                  !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(
+                    item.trim(),
+                  ),
+              )
+            ) {
+              context.addIssue({
+                code: "custom",
+                path,
+                message: `${attribute.name} must be a number.`,
+              });
+            }
+            if (
+              attribute.type === "BOOLEAN" &&
+              attributeValues.some(
+                (item) => item !== "true" && item !== "false",
+              )
+            ) {
+              context.addIssue({
+                code: "custom",
+                path,
+                message: `${attribute.name} must be yes or no.`,
+              });
+            }
+            if (attributeValues.some((item) => item.length > 1000)) {
+              context.addIssue({
+                code: "custom",
+                path,
+                message: `${attribute.name} values must not exceed 1000 characters.`,
+              });
+            }
+          }
+        }),
+    [attributes, productId],
+  );
+
+  const resolveProductField = (field: string | null, message: string) => {
+    if (field === null) {
+      const requiredAttribute =
+        /^Required attribute '(.+)' must have a value$/.exec(message);
+      const requiredDefinition = attributes.find(
+        (item) =>
+          requiredAttribute &&
+          (item.code.toLowerCase() === requiredAttribute[1]?.toLowerCase() ||
+            item.name.toLowerCase() === requiredAttribute[1]?.toLowerCase()),
+      );
+      if (requiredDefinition) {
+        return `attributeValues.${requiredDefinition.id}`;
+      }
+      if (message === "Product EAN already exists") return "ean";
+      const missingCategory = /^Category not found: (\d+)$/.exec(message);
+      if (
+        missingCategory &&
+        missingCategory[1] === form.getFieldValue("categoryId")
+      ) {
+        return "categoryId";
+      }
+      const dictionaryMessage =
+        /^Value is not in the dictionary for attribute: (.+)$/.exec(message);
+      const attribute = attributes.find(
+        (item) =>
+          dictionaryMessage &&
+          item.code.toLowerCase() === dictionaryMessage[1]?.toLowerCase(),
+      );
+      return attribute ? `attributeValues.${attribute.id}` : undefined;
+    }
+    const normalized = field.replace(/\[(\d+)\]/g, ".$1");
+    if (["ean", "name", "categoryId", "status"].includes(normalized)) {
+      return normalized;
+    }
+    const attributeValueMatch = /^attributeValues\.(\d+)(?:\..*)?$/.exec(
+      normalized,
+    );
+    return attributeValueMatch &&
+      attributes.some(
+        (attribute) => String(attribute.id) === attributeValueMatch[1],
+      )
+      ? `attributeValues.${attributeValueMatch[1]}`
+      : undefined;
+  };
+
+  const clearServerError = (field?: string) => {
+    if (!field) {
+      setServerFieldErrors({});
+      setFormErrors([]);
+      return;
+    }
+    setServerFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    setFormErrors([]);
+  };
+
+  const defaultValues: ProductFormValues = {
+    ean: "",
+    name: "",
+    categoryId: "",
+    status: "DRAFT",
+    attributeValues: {},
+  };
+  const form = useForm({
+    defaultValues,
+    validators: {
+      onChange: productSchema,
+      onBlur: productSchema,
+      onSubmit: productSchema,
+    },
+    onSubmit: async ({ value }) => {
+      clearServerError();
+      const body = {
+        ean: value.ean.trim(),
+        name: value.name.trim(),
+        categoryId: Number(value.categoryId),
+        status: value.status,
+        attributeValues: Object.fromEntries(
+          Object.entries(value.attributeValues).filter(
+            ([, attributeValues]) => attributeValues.length > 0,
+          ),
+        ),
+      };
+
+      try {
+        if (productId) {
+          await editProduct.mutateAsync({
+            path: { productId: Number(productId) },
+            body,
+          });
+        } else {
+          await addProduct.mutateAsync({ body });
+        }
+        await queryClient.invalidateQueries({
+          queryKey: getAllProductsQueryKey(),
+        });
+        await navigate({ to: "/products" });
+      } catch (caught) {
+        const validation = mapApiValidationError(
+          caught,
+          resolveProductField,
+          "Unable to save product.",
+        );
+        setServerFieldErrors(validation.fieldErrors);
+        setFormErrors(validation.formErrors);
+      }
+    },
+  });
+  const categoryId = useSelector(
+    form.store,
+    (state) => state.values.categoryId,
+  );
+  const status = useSelector(form.store, (state) => state.values.status);
 
   useEffect(() => {
     if (!productId || !existing.data || initialized) return;
-    setEan(existing.data.ean);
-    setName(existing.data.name);
-    setStatus(existing.data.status);
-    setCategoryId(String(existing.data.categories.at(-1)?.id ?? ""));
-    setValues(
-      Object.fromEntries(
+    form.reset({
+      ean: existing.data.ean,
+      name: existing.data.name,
+      status: existing.data.status,
+      categoryId: String(existing.data.categories.at(-1)?.id ?? ""),
+      attributeValues: Object.fromEntries(
         existing.data.attributes.map((attribute) => [
           String(attribute.definitionId),
           attribute.values,
         ]),
       ),
-    );
+    });
     setInitialized(true);
-  }, [productId, existing.data, initialized]);
+  }, [form, productId, existing.data, initialized]);
 
   useEffect(() => {
     if (!categoryId) {
       setAttributes([]);
+      setLoadError("");
+      setLoadingAttributes(false);
       return;
     }
     if (
@@ -138,9 +361,14 @@ function ProductForm({ productId }: Props) {
       String(existing.data.categories.at(-1)?.id) === categoryId
     ) {
       setAttributes(existing.data.attributes.map(mapDefinition));
+      setLoadError("");
+      setLoadingAttributes(false);
       return;
     }
 
+    setAttributes([]);
+    setLoadError("");
+    setLoadingAttributes(true);
     let cancelled = false;
     const loadDefinitions = async () => {
       const definitions: AttributeDefinitionDto[] = [];
@@ -156,110 +384,39 @@ function ProductForm({ productId }: Props) {
         const unique = new Map(
           definitions.map((definition) => [String(definition.id), definition]),
         );
-        setAttributes([...unique.values()].map(mapDefinition));
+        const loadedAttributes = [...unique.values()].map(mapDefinition);
+        form.setFieldValue("attributeValues", (current) => {
+          const values = { ...current };
+          loadedAttributes.forEach((attribute) => {
+            values[String(attribute.id)] ??= [];
+          });
+          return values;
+        });
+        setAttributes(loadedAttributes);
+        setLoadError("");
+        setLoadingAttributes(false);
       }
     };
 
     loadDefinitions().catch((caught: unknown) => {
       if (!cancelled) {
-        setError(
+        setLoadError(
           caught instanceof Error
             ? `Unable to load category attributes: ${caught.message}`
             : "Unable to load category attributes.",
         );
+        setLoadingAttributes(false);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [categoryId, existing.data, productId]);
+  }, [categoryId, existing.data, form, productId]);
 
   const categories = useMemo(
     () => flattenCategoryOptions(categoryTree),
     [categoryTree],
   );
-
-  const setAttributeValue = (attributeId: number, raw: string) => {
-    setValues((current) => ({
-      ...current,
-      [String(attributeId)]: raw
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean),
-    }));
-  };
-
-  const validate = () => {
-    const errors: string[] = [];
-    if (!ean.trim()) errors.push("EAN is required.");
-    if (!name.trim()) errors.push("Name is required.");
-    if (!categoryId) errors.push("Category is required.");
-
-    for (const attribute of attributes) {
-      const attributeValues = values[String(attribute.id)] ?? [];
-      const required =
-        (status === "ACTIVE" && attribute.requirement === "REQUIRED") ||
-        (!productId && attribute.requirement === "REQUIRED_DRAFT");
-      if (required && attributeValues.length === 0) {
-        errors.push(`"${attribute.name}" is required.`);
-      }
-      if (!attribute.multiValued && attributeValues.length > 1) {
-        errors.push(`"${attribute.name}" accepts only one value.`);
-      }
-      if (
-        attribute.type === "NUMBER" &&
-        attributeValues.some((value) => !Number.isFinite(Number(value)))
-      ) {
-        errors.push(`"${attribute.name}" must be a number.`);
-      }
-      if (
-        attribute.type === "BOOLEAN" &&
-        attributeValues.some((value) => value !== "true" && value !== "false")
-      ) {
-        errors.push(`"${attribute.name}" must be yes or no.`);
-      }
-    }
-    return errors;
-  };
-
-  const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const validationErrors = validate();
-    if (validationErrors.length > 0) {
-      setError(validationErrors.join(" "));
-      return;
-    }
-
-    setError("");
-    const body = {
-      ean: ean.trim(),
-      name: name.trim(),
-      categoryId: Number(categoryId),
-      status,
-      attributeValues: Object.fromEntries(
-        Object.entries(values).filter(
-          ([, attributeValues]) => attributeValues.length > 0,
-        ),
-      ),
-    };
-
-    try {
-      if (productId) {
-        await editProduct.mutateAsync({
-          path: { productId: Number(productId) },
-          body,
-        });
-      } else {
-        await addProduct.mutateAsync({ body });
-      }
-      await queryClient.invalidateQueries({
-        queryKey: getAllProductsQueryKey(),
-      });
-      await navigate({ to: "/products" });
-    } catch (caught) {
-      setError(apiErrorMessage(caught, "Unable to save product."));
-    }
-  };
 
   if (productId && existing.isPending) return <Page>Loading product…</Page>;
   if (productId && existing.isError) {
@@ -310,8 +467,17 @@ function ProductForm({ productId }: Props) {
           </div>
         </SectionHeader>
         <SectionBody>
-          {error && <ErrorBox role="alert">{error}</ErrorBox>}
-          <form onSubmit={(event) => void save(event)}>
+          {loadError && <ErrorBox role="alert">{loadError}</ErrorBox>}
+          {formErrors.length > 0 && (
+            <ErrorBox role="alert">{formErrors.join(" ")}</ErrorBox>
+          )}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              clearServerError();
+              void form.handleSubmit();
+            }}
+          >
             <FormSection>
               <FormSectionHeading>
                 <FormSectionTitle>Product information</FormSectionTitle>
@@ -320,54 +486,155 @@ function ProductForm({ productId }: Props) {
                 </FormSectionDescription>
               </FormSectionHeading>
               <FormGrid>
-                <Field>
-                  Name
-                  <input
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                  />
-                </Field>
-                <Field>
-                  EAN
-                  <input
-                    value={ean}
-                    onChange={(event) => setEan(event.target.value)}
-                    required
-                  />
-                </Field>
-                <Field>
-                  Category
-                  <select
-                    value={categoryId}
-                    onChange={(event) => setCategoryId(event.target.value)}
-                    required
-                  >
-                    <option value="">Select a category</option>
-                    {categories.map((category) => (
-                      <option
-                        key={String(category.id)}
-                        value={String(category.id)}
-                      >
-                        {category.path}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field>
-                  Status
-                  <select
-                    value={status}
-                    onChange={(event) =>
-                      setStatus(
-                        event.target.value === "ACTIVE" ? "ACTIVE" : "DRAFT",
-                      )
-                    }
-                  >
-                    <option value="DRAFT">Draft</option>
-                    <option value="ACTIVE">Active</option>
-                  </select>
-                </Field>
+                <form.Field name="name">
+                  {(field) => {
+                    const message =
+                      serverFieldErrors.name?.join(" ") ??
+                      (field.state.meta.isTouched
+                        ? validationMessage(field.state.meta.errors)
+                        : undefined);
+                    return (
+                      <Field>
+                        Name
+                        <input
+                          id="product-name"
+                          aria-invalid={Boolean(message)}
+                          aria-describedby={
+                            message ? "product-name-error" : undefined
+                          }
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => {
+                            clearServerError("name");
+                            field.handleChange(event.target.value);
+                          }}
+                        />
+                        {message && (
+                          <FieldMessage id="product-name-error" role="alert">
+                            {message}
+                          </FieldMessage>
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+                <form.Field name="ean">
+                  {(field) => {
+                    const message =
+                      serverFieldErrors.ean?.join(" ") ??
+                      (field.state.meta.isTouched
+                        ? validationMessage(field.state.meta.errors)
+                        : undefined);
+                    return (
+                      <Field>
+                        EAN
+                        <input
+                          id="product-ean"
+                          inputMode="numeric"
+                          aria-invalid={Boolean(message)}
+                          aria-describedby={
+                            message ? "product-ean-error" : undefined
+                          }
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => {
+                            clearServerError("ean");
+                            field.handleChange(event.target.value);
+                          }}
+                        />
+                        {message && (
+                          <FieldMessage id="product-ean-error" role="alert">
+                            {message}
+                          </FieldMessage>
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+                <form.Field name="categoryId">
+                  {(field) => {
+                    const message =
+                      serverFieldErrors.categoryId?.join(" ") ??
+                      (field.state.meta.isTouched
+                        ? validationMessage(field.state.meta.errors)
+                        : undefined);
+                    return (
+                      <Field>
+                        Category
+                        <select
+                          id="product-category"
+                          aria-invalid={Boolean(message)}
+                          aria-describedby={
+                            message ? "product-category-error" : undefined
+                          }
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => {
+                            clearServerError();
+                            field.handleChange(event.target.value);
+                          }}
+                        >
+                          <option value="">Select a category</option>
+                          {categories.map((category) => (
+                            <option
+                              key={String(category.id)}
+                              value={String(category.id)}
+                            >
+                              {category.path}
+                            </option>
+                          ))}
+                        </select>
+                        {message && (
+                          <FieldMessage
+                            id="product-category-error"
+                            role="alert"
+                          >
+                            {message}
+                          </FieldMessage>
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+                <form.Field name="status">
+                  {(field) => {
+                    const message =
+                      serverFieldErrors.status?.join(" ") ??
+                      (field.state.meta.isTouched
+                        ? validationMessage(field.state.meta.errors)
+                        : undefined);
+                    return (
+                      <Field>
+                        Status
+                        <select
+                          id="product-status"
+                          aria-invalid={Boolean(message)}
+                          aria-describedby={
+                            message ? "product-status-error" : undefined
+                          }
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => {
+                            clearServerError();
+                            field.handleChange(
+                              event.target.value === "ACTIVE"
+                                ? "ACTIVE"
+                                : "DRAFT",
+                            );
+                          }}
+                        >
+                          <option value="DRAFT">Draft</option>
+                          <option value="ACTIVE">Active</option>
+                        </select>
+                        {message && (
+                          <FieldMessage id="product-status-error" role="alert">
+                            {message}
+                          </FieldMessage>
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
               </FormGrid>
             </FormSection>
 
@@ -391,92 +658,175 @@ function ProductForm({ productId }: Props) {
                 )}
                 <FormGrid>
                   {attributes.map((attribute) => {
+                    const key = String(attribute.id);
+                    const fieldPath =
+                      `attributeValues.${key}` as `attributeValues.${string}`;
                     const isRequired =
                       (status === "ACTIVE" &&
                         attribute.requirement === "REQUIRED") ||
                       (!productId &&
                         attribute.requirement === "REQUIRED_DRAFT");
-                    const key = String(attribute.id);
-                    const inputValue = (values[key] ?? []).join(", ");
+                    const validateOnActivation =
+                      status === "ACTIVE" &&
+                      (attribute.requirement === "REQUIRED" ||
+                        (!productId &&
+                          attribute.requirement === "REQUIRED_DRAFT"));
                     return (
-                      <Field key={key}>
-                        {attribute.name}
-                        {isRequired ? " *" : ""}
-                        {attribute.type === "BOOLEAN" &&
-                        attribute.multiValued ? (
-                          <>
-                            <span>
-                              <input
-                                type="checkbox"
-                                checked={(values[key] ?? []).includes("true")}
-                                onChange={(event) => {
-                                  const next = new Set(values[key] ?? []);
-                                  if (event.target.checked) next.add("true");
-                                  else next.delete("true");
-                                  setValues((current) => ({
-                                    ...current,
-                                    [key]: [...next],
-                                  }));
-                                }}
-                              />
-                              <span>Yes</span>
-                            </span>
-                            <span>
-                              <input
-                                type="checkbox"
-                                checked={(values[key] ?? []).includes("false")}
-                                onChange={(event) => {
-                                  const next = new Set(values[key] ?? []);
-                                  if (event.target.checked) next.add("false");
-                                  else next.delete("false");
-                                  setValues((current) => ({
-                                    ...current,
-                                    [key]: [...next],
-                                  }));
-                                }}
-                              />
-                              <span>No</span>
-                            </span>
-                          </>
-                        ) : attribute.type === "BOOLEAN" ? (
-                          <select
-                            value={values[key]?.[0] ?? ""}
-                            onChange={(event) =>
-                              setAttributeValue(
-                                attribute.id,
-                                event.target.value,
-                              )
-                            }
-                          >
-                            <option value="">Not set</option>
-                            <option value="true">Yes</option>
-                            <option value="false">No</option>
-                          </select>
-                        ) : (
-                          <input
-                            type={
-                              attribute.type === "NUMBER" &&
-                              !attribute.multiValued
-                                ? "number"
-                                : "text"
-                            }
-                            value={inputValue}
-                            onChange={(event) =>
-                              setAttributeValue(
-                                attribute.id,
-                                event.target.value,
-                              )
-                            }
-                            placeholder={
-                              attribute.multiValued
-                                ? "Enter multiple values separated by commas"
-                                : attribute.type === "DICTIONARY"
-                                  ? (attribute.dictionaryName ?? undefined)
-                                  : undefined
-                            }
-                          />
-                        )}
-                      </Field>
+                      <form.Field key={key} name={fieldPath}>
+                        {(field) => {
+                          const message =
+                            serverFieldErrors[fieldPath]?.join(" ") ??
+                            (field.state.meta.isTouched || validateOnActivation
+                              ? validationMessage(field.state.meta.errors)
+                              : undefined);
+                          const errorId = `attribute-${key}-error`;
+                          const warningId = `attribute-${key}-warning`;
+                          const hasMigrationWarning =
+                            Boolean(productId) &&
+                            attribute.requirement === "REQUIRED_DRAFT";
+                          const describedBy = [
+                            message ? errorId : undefined,
+                            hasMigrationWarning ? warningId : undefined,
+                          ]
+                            .filter(Boolean)
+                            .join(" ");
+                          const updateValues = (next: string[]) => {
+                            clearServerError(fieldPath);
+                            field.handleChange(next);
+                          };
+                          return (
+                            <Field>
+                              {attribute.name}
+                              {isRequired ? " *" : ""}
+                              {attribute.type === "BOOLEAN" &&
+                              attribute.multiValued ? (
+                                <>
+                                  <span>
+                                    <input
+                                      type="checkbox"
+                                      aria-required={isRequired}
+                                      aria-invalid={Boolean(message)}
+                                      aria-describedby={
+                                        describedBy || undefined
+                                      }
+                                      data-warning={
+                                        hasMigrationWarning ? "true" : undefined
+                                      }
+                                      checked={field.state.value.includes(
+                                        "true",
+                                      )}
+                                      onBlur={field.handleBlur}
+                                      onChange={(event) => {
+                                        const next = new Set(field.state.value);
+                                        if (event.target.checked)
+                                          next.add("true");
+                                        else next.delete("true");
+                                        updateValues([...next]);
+                                      }}
+                                    />
+                                    <span>Yes</span>
+                                  </span>
+                                  <span>
+                                    <input
+                                      type="checkbox"
+                                      aria-required={isRequired}
+                                      aria-invalid={Boolean(message)}
+                                      aria-describedby={
+                                        describedBy || undefined
+                                      }
+                                      data-warning={
+                                        hasMigrationWarning ? "true" : undefined
+                                      }
+                                      checked={field.state.value.includes(
+                                        "false",
+                                      )}
+                                      onBlur={field.handleBlur}
+                                      onChange={(event) => {
+                                        const next = new Set(field.state.value);
+                                        if (event.target.checked)
+                                          next.add("false");
+                                        else next.delete("false");
+                                        updateValues([...next]);
+                                      }}
+                                    />
+                                    <span>No</span>
+                                  </span>
+                                </>
+                              ) : attribute.type === "BOOLEAN" ? (
+                                <select
+                                  aria-required={isRequired}
+                                  aria-invalid={Boolean(message)}
+                                  aria-describedby={describedBy || undefined}
+                                  data-warning={
+                                    hasMigrationWarning ? "true" : undefined
+                                  }
+                                  value={field.state.value[0] ?? ""}
+                                  onBlur={field.handleBlur}
+                                  onChange={(event) =>
+                                    updateValues(
+                                      event.target.value
+                                        ? [event.target.value]
+                                        : [],
+                                    )
+                                  }
+                                >
+                                  <option value="">Not set</option>
+                                  <option value="true">Yes</option>
+                                  <option value="false">No</option>
+                                </select>
+                              ) : (
+                                <input
+                                  type={
+                                    attribute.type === "NUMBER" &&
+                                    !attribute.multiValued
+                                      ? "number"
+                                      : "text"
+                                  }
+                                  aria-required={isRequired}
+                                  aria-invalid={Boolean(message)}
+                                  aria-describedby={describedBy || undefined}
+                                  data-warning={
+                                    hasMigrationWarning ? "true" : undefined
+                                  }
+                                  value={field.state.value.join(", ")}
+                                  onBlur={field.handleBlur}
+                                  onChange={(event) =>
+                                    updateValues(
+                                      event.target.value
+                                        .split(",")
+                                        .map((item) => item.trim())
+                                        .filter(Boolean),
+                                    )
+                                  }
+                                  placeholder={
+                                    attribute.multiValued
+                                      ? "Enter multiple values separated by commas"
+                                      : attribute.type === "DICTIONARY"
+                                        ? (attribute.dictionaryName ??
+                                          undefined)
+                                        : undefined
+                                  }
+                                />
+                              )}
+                              {message && (
+                                <FieldMessage id={errorId} role="alert">
+                                  {message}
+                                </FieldMessage>
+                              )}
+                              {hasMigrationWarning && (
+                                <FieldMessage
+                                  id={warningId}
+                                  role="note"
+                                  $tone="warning"
+                                >
+                                  Migration: this attribute is not required when
+                                  editing an existing product.
+                                </FieldMessage>
+                              )}
+                            </Field>
+                          );
+                        }}
+                      </form.Field>
                     );
                   })}
                 </FormGrid>
@@ -485,15 +835,22 @@ function ProductForm({ productId }: Props) {
 
             {attributes.length === 0 && categoryId && (
               <Notice>
-                No attributes are defined for{" "}
-                {categoryName(categoryTree, categoryId)}.
+                {loadingAttributes
+                  ? `Loading attributes for ${categoryName(categoryTree, categoryId)}…`
+                  : `No attributes are defined for ${categoryName(categoryTree, categoryId)}.`}
               </Notice>
             )}
 
             <Actions style={{ marginTop: 24 }}>
               <Button
                 type="submit"
-                disabled={addProduct.isPending || editProduct.isPending}
+                disabled={
+                  addProduct.isPending ||
+                  editProduct.isPending ||
+                  loadingAttributes ||
+                  Boolean(loadError) ||
+                  form.state.isSubmitting
+                }
               >
                 {productId ? "Save changes" : "Create product"}
               </Button>

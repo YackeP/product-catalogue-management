@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import { useForm, useSelector } from "@tanstack/react-form";
+import { z } from "zod";
 import styled from "styled-components";
 import { getCategory } from "../gen/clients/getCategory";
 import {
@@ -31,6 +32,7 @@ import {
   Eyebrow,
   ErrorBox,
   Field,
+  FieldMessage,
   FormGrid,
   FormSection,
   FormSectionDescription,
@@ -54,7 +56,10 @@ import {
   SummaryValue,
   Title,
 } from "./Common.styles";
-import { apiErrorMessage } from "../utils/apiErrorMessage";
+import {
+  mapApiValidationError,
+  validationMessage,
+} from "../utils/formValidation";
 import { flattenCategoryOptions } from "../utils/categoryOptions";
 import { CategoryPathLinks } from "../components/CategoryPathLinks";
 
@@ -128,6 +133,15 @@ type AttributeRow = {
   multiValued: boolean;
   dictionaryId?: number | null;
 };
+
+type CategoryFormValues = {
+  name: string;
+  parentId: string;
+  attributeDefinitions: AttributeRow[];
+};
+
+type AttributeField =
+  "code" | "name" | "type" | "requirement" | "multiValued" | "dictionaryId";
 
 type Props = {
   categoryId?: string;
@@ -205,13 +219,232 @@ function CategoryView({ categoryId, editing = false }: Props) {
   const addCategory = useAddCategory();
   const editCategory = useEditCategory();
 
-  const [name, setName] = useState("");
-  const [parentId, setParentId] = useState("");
-  const [attributes, setAttributes] = useState<AttributeRow[]>([]);
   const [inheritedAttributes, setInheritedAttributes] = useState<
     AttributeDefinitionDto[]
   >([]);
-  const [error, setError] = useState("");
+  const [serverFieldErrors, setServerFieldErrors] = useState<
+    Record<string, string[]>
+  >({});
+  const [formErrors, setFormErrors] = useState<string[]>([]);
+  const [pageError, setPageError] = useState("");
+  const categorySchema = z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1, "Category name is required.")
+        .max(200, "Category name must not exceed 200 characters."),
+      parentId: z
+        .string()
+        .refine(
+          (value) =>
+            value === "" ||
+            (Number.isInteger(Number(value)) && Number(value) > 0),
+          "Select a valid parent category.",
+        ),
+      attributeDefinitions: z.array(
+        z.object({
+          id: z.number().nullable().optional(),
+          code: z
+            .string()
+            .trim()
+            .min(1, "Attribute code is required.")
+            .max(100, "Attribute code must not exceed 100 characters."),
+          name: z
+            .string()
+            .trim()
+            .min(1, "Attribute name is required.")
+            .max(200, "Attribute name must not exceed 200 characters."),
+          type: z.enum(["TEXT", "NUMBER", "BOOLEAN", "DICTIONARY"]),
+          requirement: z.enum(["OPTIONAL", "REQUIRED_DRAFT", "REQUIRED"]),
+          multiValued: z.boolean(),
+          dictionaryId: z.number().int().positive().nullable().optional(),
+        }),
+      ),
+    })
+    .superRefine((value, context) => {
+      const seenCodes = new Set<string>();
+      const seenDictionaries = new Set<number>();
+      value.attributeDefinitions.forEach((attribute, index) => {
+        const code = attribute.code.trim().toLowerCase();
+        if (code && seenCodes.has(code)) {
+          context.addIssue({
+            code: "custom",
+            path: ["attributeDefinitions", index, "code"],
+            message: "Attribute codes must be unique within this category.",
+          });
+        }
+        if (code) seenCodes.add(code);
+        if (
+          attribute.type === "DICTIONARY" &&
+          attribute.dictionaryId !== null &&
+          attribute.dictionaryId !== undefined
+        ) {
+          if (seenDictionaries.has(attribute.dictionaryId)) {
+            context.addIssue({
+              code: "custom",
+              path: ["attributeDefinitions", index, "dictionaryId"],
+              message:
+                "This dictionary is already assigned to another attribute.",
+            });
+          }
+          seenDictionaries.add(attribute.dictionaryId);
+        }
+        if (attribute.type === "DICTIONARY" && !attribute.dictionaryId) {
+          context.addIssue({
+            code: "custom",
+            path: ["attributeDefinitions", index, "dictionaryId"],
+            message: "A dictionary ID is required for dictionary attributes.",
+          });
+        }
+      });
+    });
+
+  const resolveCategoryField = (field: string | null, message: string) => {
+    if (field === null) {
+      if (message === "Category cannot be moved beneath itself") {
+        return "parentId";
+      }
+      const missingCategory = /^Category not found: (\d+)$/.exec(message);
+      if (
+        missingCategory &&
+        missingCategory[1] === form.getFieldValue("parentId")
+      ) {
+        return "parentId";
+      }
+      const definitions = form.getFieldValue("attributeDefinitions");
+      const missingDictionary = /^Dictionary not found: (\d+)$/.exec(message);
+      if (missingDictionary) {
+        const index = definitions.findIndex(
+          (attribute) =>
+            attribute.type === "DICTIONARY" &&
+            String(attribute.dictionaryId) === missingDictionary[1],
+        );
+        if (index >= 0) {
+          return `attributeDefinitions[${index}].dictionaryId`;
+        }
+      }
+      if (message === "Dictionary is already assigned to another attribute") {
+        const matching = definitions
+          .map((attribute, index) => ({ attribute, index }))
+          .filter(
+            ({ attribute }) =>
+              attribute.type === "DICTIONARY" && attribute.dictionaryId,
+          );
+        if (matching.length === 1) {
+          return `attributeDefinitions[${matching[0].index}].dictionaryId`;
+        }
+      }
+      if (
+        message ===
+          "Attribute code already exists in this category hierarchy" ||
+        message === "Attribute code already exists in this category"
+      ) {
+        const newAttributes = definitions
+          .map((attribute, index) => ({ attribute, index }))
+          .filter(({ attribute }) => !attribute.id);
+        if (newAttributes.length === 1) {
+          return `attributeDefinitions[${newAttributes[0].index}].code`;
+        }
+      }
+      return undefined;
+    }
+    const normalized = field.replace(/\[(\d+)\]/g, ".$1");
+    if (normalized === "name" || normalized === "parentId") return normalized;
+    const productAttributeMatch =
+      /^products\.\d+\.attributeValues\.(\d+)$/.exec(normalized);
+    if (productAttributeMatch) {
+      const definitionIndex =
+        category.data?.attributeDefinitions.findIndex(
+          (attribute) => String(attribute.id) === productAttributeMatch[1],
+        ) ?? -1;
+      if (definitionIndex >= 0) {
+        return `attributeDefinitions[${definitionIndex}].requirement`;
+      }
+    }
+    const attributeMatch =
+      /^attributeDefinitions\.(\d+)\.(code|name|type|requirement|multiValued|dictionaryId)$/.exec(
+        normalized,
+      );
+    return attributeMatch
+      ? `attributeDefinitions[${attributeMatch[1]}].${attributeMatch[2]}`
+      : undefined;
+  };
+
+  const clearServerError = (field?: string) => {
+    if (!field) {
+      setServerFieldErrors({});
+      setFormErrors([]);
+      return;
+    }
+    setServerFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    setFormErrors([]);
+  };
+
+  const defaultValues: CategoryFormValues = {
+    name: "",
+    parentId: "",
+    attributeDefinitions: [],
+  };
+  const form = useForm({
+    defaultValues,
+    validators: {
+      onChange: categorySchema,
+      onBlur: categorySchema,
+      onSubmit: categorySchema,
+    },
+    onSubmit: async ({ value }) => {
+      clearServerError();
+      const body = {
+        name: value.name.trim(),
+        parentId: value.parentId ? Number(value.parentId) : null,
+        attributeDefinitions: value.attributeDefinitions.map((attribute) => ({
+          id: attribute.id ?? null,
+          code: attribute.code.trim() || null,
+          name: attribute.name.trim(),
+          type: attribute.type,
+          requirement: attribute.requirement,
+          multiValued: attribute.multiValued,
+          dictionaryId:
+            attribute.type === "DICTIONARY"
+              ? (attribute.dictionaryId ?? null)
+              : null,
+        })),
+      };
+
+      try {
+        if (isNew) {
+          await addCategory.mutateAsync({ body });
+        } else if (numericId) {
+          await editCategory.mutateAsync({
+            path: { categoryId: numericId },
+            body,
+          });
+        }
+        await queryClient.invalidateQueries({
+          queryKey: getCategoryTreeQueryKey(),
+        });
+        await navigate({ to: "/categories" });
+      } catch (caught) {
+        const validation = mapApiValidationError(
+          caught,
+          resolveCategoryField,
+          "Unable to save category.",
+        );
+        setServerFieldErrors(validation.fieldErrors);
+        setFormErrors(validation.formErrors);
+      }
+    },
+  });
+  const attributes = useSelector(
+    form.store,
+    (state) => state.values.attributeDefinitions,
+  );
   const categoryOptions = useMemo(
     () => flattenCategoryOptions(tree.data),
     [tree.data],
@@ -237,10 +470,12 @@ function CategoryView({ categoryId, editing = false }: Props) {
 
   useEffect(() => {
     if (isNew || !category.data) return;
-    setName(category.data.name);
-    setParentId(category.data.parentId ? String(category.data.parentId) : "");
-    setAttributes(category.data.attributeDefinitions.map(asRow));
-  }, [category.data, isNew]);
+    form.reset({
+      name: category.data.name,
+      parentId: category.data.parentId ? String(category.data.parentId) : "",
+      attributeDefinitions: category.data.attributeDefinitions.map(asRow),
+    });
+  }, [category.data, form, isNew]);
 
   useEffect(() => {
     if (!category.data || editing || isNew) return;
@@ -255,11 +490,14 @@ function CategoryView({ categoryId, editing = false }: Props) {
         definitions.unshift(...ancestor.attributeDefinitions);
         ancestorId = ancestor.parentId ?? null;
       }
-      if (!cancelled) setInheritedAttributes(definitions);
+      if (!cancelled) {
+        setInheritedAttributes(definitions);
+        setPageError("");
+      }
     };
     loadAncestors().catch((caught: unknown) => {
       if (!cancelled) {
-        setError(
+        setPageError(
           caught instanceof Error
             ? `Unable to load inherited attributes: ${caught.message}`
             : "Unable to load inherited attributes.",
@@ -270,53 +508,6 @@ function CategoryView({ categoryId, editing = false }: Props) {
       cancelled = true;
     };
   }, [category.data, editing, isNew]);
-
-  const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!name.trim()) {
-      setError("Category name is required.");
-      return;
-    }
-    if (attributes.some((attribute) => !attribute.name.trim())) {
-      setError("Each attribute needs a name.");
-      return;
-    }
-    setError("");
-
-    const body = {
-      name: name.trim(),
-      parentId: parentId ? Number(parentId) : null,
-      attributeDefinitions: attributes.map((attribute) => ({
-        id: attribute.id ?? null,
-        code: attribute.code.trim() || null,
-        name: attribute.name.trim(),
-        type: attribute.type,
-        requirement: attribute.requirement,
-        multiValued: attribute.multiValued,
-        dictionaryId:
-          attribute.type === "DICTIONARY"
-            ? (attribute.dictionaryId ?? null)
-            : null,
-      })),
-    };
-
-    try {
-      if (isNew) {
-        await addCategory.mutateAsync({ body });
-      } else if (numericId) {
-        await editCategory.mutateAsync({
-          path: { categoryId: numericId },
-          body,
-        });
-      }
-      await queryClient.invalidateQueries({
-        queryKey: getCategoryTreeQueryKey(),
-      });
-      await navigate({ to: "/categories" });
-    } catch (caught) {
-      setError(apiErrorMessage(caught, "Unable to save category."));
-    }
-  };
 
   if (!categoryId) {
     return (
@@ -379,13 +570,12 @@ function CategoryView({ categoryId, editing = false }: Props) {
       <Page>
         <Breadcrumbs aria-label="Breadcrumb">
           <Link to="/categories">Categories</Link>
-          {!isNew &&
-            categoryTrail && (
-              <>
-                <BreadcrumbSeparator>/</BreadcrumbSeparator>
-                <CategoryPathLinks categories={categoryTrail} />
-              </>
-            )}
+          {!isNew && categoryTrail && (
+            <>
+              <BreadcrumbSeparator>/</BreadcrumbSeparator>
+              <CategoryPathLinks categories={categoryTrail} />
+            </>
+          )}
           <BreadcrumbSeparator>/</BreadcrumbSeparator>
           <span>{isNew ? "New category" : "Edit category"}</span>
         </Breadcrumbs>
@@ -416,8 +606,16 @@ function CategoryView({ categoryId, editing = false }: Props) {
             </div>
           </SectionHeader>
           <SectionBody>
-            {error && <ErrorBox role="alert">{error}</ErrorBox>}
-            <form onSubmit={(event) => void save(event)}>
+            {formErrors.length > 0 && (
+              <ErrorBox role="alert">{formErrors.join(" ")}</ErrorBox>
+            )}
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                clearServerError();
+                void form.handleSubmit();
+              }}
+            >
               <FormSection>
                 <FormSectionHeading>
                   <FormSectionTitle>Identity and location</FormSectionTitle>
@@ -427,32 +625,88 @@ function CategoryView({ categoryId, editing = false }: Props) {
                   </FormSectionDescription>
                 </FormSectionHeading>
                 <FormGrid>
-                  <Field>
-                    Name
-                    <input
-                      required
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                    />
-                  </Field>
-                  <Field>
-                    Parent category
-                    <select
-                      value={parentId}
-                      onChange={(event) => setParentId(event.target.value)}
-                    >
-                      <option value="">Root category</option>
-                      {categoryOptions
-                        .filter(
-                          (item) => !invalidParentIds.has(String(item.id)),
-                        )
-                        .map((item) => (
-                          <option key={String(item.id)} value={String(item.id)}>
-                            {item.path}
-                          </option>
-                        ))}
-                    </select>
-                  </Field>
+                  <form.Field name="name">
+                    {(field) => {
+                      const message =
+                        serverFieldErrors.name?.join(" ") ??
+                        (field.state.meta.isTouched
+                          ? validationMessage(field.state.meta.errors)
+                          : undefined);
+                      return (
+                        <Field>
+                          Name
+                          <input
+                            id="category-name"
+                            aria-invalid={Boolean(message)}
+                            aria-describedby={
+                              message ? "category-name-error" : undefined
+                            }
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={(event) => {
+                              clearServerError("name");
+                              field.handleChange(event.target.value);
+                            }}
+                          />
+                          {message && (
+                            <FieldMessage id="category-name-error" role="alert">
+                              {message}
+                            </FieldMessage>
+                          )}
+                        </Field>
+                      );
+                    }}
+                  </form.Field>
+                  <form.Field name="parentId">
+                    {(field) => {
+                      const message =
+                        serverFieldErrors.parentId?.join(" ") ??
+                        (field.state.meta.isTouched
+                          ? validationMessage(field.state.meta.errors)
+                          : undefined);
+                      return (
+                        <Field>
+                          Parent category
+                          <select
+                            id="category-parent"
+                            aria-invalid={Boolean(message)}
+                            aria-describedby={
+                              message ? "category-parent-error" : undefined
+                            }
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={(event) => {
+                              clearServerError("parentId");
+                              field.handleChange(event.target.value);
+                            }}
+                          >
+                            <option value="">Root category</option>
+                            {categoryOptions
+                              .filter(
+                                (item) =>
+                                  !invalidParentIds.has(String(item.id)),
+                              )
+                              .map((item) => (
+                                <option
+                                  key={String(item.id)}
+                                  value={String(item.id)}
+                                >
+                                  {item.path}
+                                </option>
+                              ))}
+                          </select>
+                          {message && (
+                            <FieldMessage
+                              id="category-parent-error"
+                              role="alert"
+                            >
+                              {message}
+                            </FieldMessage>
+                          )}
+                        </Field>
+                      );
+                    }}
+                  </form.Field>
                 </FormGrid>
               </FormSection>
 
@@ -470,112 +724,293 @@ function CategoryView({ categoryId, editing = false }: Props) {
                   existing dictionary ID.
                 </Notice>
                 {attributes.map((attribute, index) => {
-                  const update = (changes: Partial<AttributeRow>) =>
-                    setAttributes((current) =>
-                      current.map((item, itemIndex) =>
-                        itemIndex === index ? { ...item, ...changes } : item,
-                      ),
-                    );
+                  const pathFor = <TField extends AttributeField>(
+                    field: TField,
+                  ) =>
+                    `attributeDefinitions[${index}].${field}` as `attributeDefinitions[${number}].${TField}`;
+                  const namePath = pathFor("name");
+                  const codePath = pathFor("code");
+                  const typePath = pathFor("type");
+                  const requirementPath = pathFor("requirement");
+                  const multiValuedPath = pathFor("multiValued");
+                  const dictionaryIdPath = pathFor("dictionaryId");
                   return (
                     <AttributeGrid
                       key={attribute.id ? String(attribute.id) : `new-${index}`}
                     >
-                      <Field>
-                        Name
-                        <input
-                          value={attribute.name}
-                          onChange={(event) =>
-                            update({ name: event.target.value })
-                          }
-                        />
-                      </Field>
-                      {attribute.requirement === "REQUIRED_DRAFT" && (
-                        <StatusPill $tone="amber">Migration</StatusPill>
-                      )}
-                      <Field>
-                        Code
-                        <input
-                          value={attribute.code}
-                          disabled={Boolean(attribute.id)}
-                          onChange={(event) =>
-                            update({ code: event.target.value })
-                          }
-                        />
-                      </Field>
-                      <Field>
-                        Type
-                        <select
-                          value={attribute.type}
-                          onChange={(event) =>
-                            update({
-                              type: event.target.value as AttributeTypeKey,
-                            })
-                          }
-                        >
-                          <option value="TEXT">Text</option>
-                          <option value="NUMBER">Number</option>
-                          <option value="BOOLEAN">Yes/no</option>
-                          <option value="DICTIONARY">Dictionary</option>
-                        </select>
-                      </Field>
-                      <Field>
-                        Requirement
-                        <select
-                          value={attribute.requirement}
-                          onChange={(event) =>
-                            update({
-                              requirement: event.target
-                                .value as AttributeRequirementKey,
-                            })
-                          }
-                        >
-                          <option value="OPTIONAL">Optional</option>
-                          <option value="REQUIRED_DRAFT">Required draft</option>
-                          <option value="REQUIRED">Required</option>
-                        </select>
-                      </Field>
-                      <Field>
-                        Multi-valued
-                        <select
-                          value={attribute.multiValued ? "true" : "false"}
-                          onChange={(event) =>
-                            update({
-                              multiValued: event.target.value === "true",
-                            })
-                          }
-                        >
-                          <option value="false">No</option>
-                          <option value="true">Yes</option>
-                        </select>
-                      </Field>
+                      <form.Field name={namePath}>
+                        {(field) => {
+                          const message =
+                            serverFieldErrors[namePath]?.join(" ") ??
+                            (field.state.meta.isTouched
+                              ? validationMessage(field.state.meta.errors)
+                              : undefined);
+                          return (
+                            <Field>
+                              Name
+                              <input
+                                aria-invalid={Boolean(message)}
+                                aria-describedby={
+                                  message ? `${namePath}-error` : undefined
+                                }
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => {
+                                  clearServerError(namePath);
+                                  field.handleChange(event.target.value);
+                                }}
+                              />
+                              {message && (
+                                <FieldMessage
+                                  id={`${namePath}-error`}
+                                  role="alert"
+                                >
+                                  {message}
+                                </FieldMessage>
+                              )}
+                            </Field>
+                          );
+                        }}
+                      </form.Field>
+                      <form.Field name={codePath}>
+                        {(field) => {
+                          const message =
+                            serverFieldErrors[codePath]?.join(" ") ??
+                            (field.state.meta.isTouched
+                              ? validationMessage(field.state.meta.errors)
+                              : undefined);
+                          return (
+                            <Field>
+                              Code
+                              <input
+                                aria-invalid={Boolean(message)}
+                                aria-describedby={
+                                  message ? `${codePath}-error` : undefined
+                                }
+                                value={field.state.value}
+                                disabled={Boolean(attribute.id)}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => {
+                                  clearServerError(codePath);
+                                  field.handleChange(event.target.value);
+                                }}
+                              />
+                              {message && (
+                                <FieldMessage
+                                  id={`${codePath}-error`}
+                                  role="alert"
+                                >
+                                  {message}
+                                </FieldMessage>
+                              )}
+                            </Field>
+                          );
+                        }}
+                      </form.Field>
+                      <form.Field name={typePath}>
+                        {(field) => {
+                          const message =
+                            serverFieldErrors[typePath]?.join(" ") ??
+                            (field.state.meta.isTouched
+                              ? validationMessage(field.state.meta.errors)
+                              : undefined);
+                          return (
+                            <Field>
+                              Type
+                              <select
+                                aria-invalid={Boolean(message)}
+                                aria-describedby={
+                                  message ? `${typePath}-error` : undefined
+                                }
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => {
+                                  clearServerError(typePath);
+                                  clearServerError(dictionaryIdPath);
+                                  field.handleChange(
+                                    event.target.value as AttributeTypeKey,
+                                  );
+                                }}
+                              >
+                                <option value="TEXT">Text</option>
+                                <option value="NUMBER">Number</option>
+                                <option value="BOOLEAN">Yes/no</option>
+                                <option value="DICTIONARY">Dictionary</option>
+                              </select>
+                              {message && (
+                                <FieldMessage
+                                  id={`${typePath}-error`}
+                                  role="alert"
+                                >
+                                  {message}
+                                </FieldMessage>
+                              )}
+                            </Field>
+                          );
+                        }}
+                      </form.Field>
+                      <form.Field name={requirementPath}>
+                        {(field) => {
+                          const message =
+                            serverFieldErrors[requirementPath]?.join(" ") ??
+                            (field.state.meta.isTouched
+                              ? validationMessage(field.state.meta.errors)
+                              : undefined);
+                          const hasMigrationWarning =
+                            attribute.requirement === "REQUIRED_DRAFT";
+                          const describedBy = [
+                            message ? `${requirementPath}-error` : undefined,
+                            hasMigrationWarning
+                              ? `${requirementPath}-warning`
+                              : undefined,
+                          ]
+                            .filter(Boolean)
+                            .join(" ");
+                          return (
+                            <Field>
+                              Requirement
+                              <select
+                                aria-invalid={Boolean(message)}
+                                aria-describedby={describedBy || undefined}
+                                data-warning={
+                                  hasMigrationWarning ? "true" : undefined
+                                }
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => {
+                                  clearServerError(requirementPath);
+                                  field.handleChange(
+                                    event.target
+                                      .value as AttributeRequirementKey,
+                                  );
+                                }}
+                              >
+                                <option value="OPTIONAL">Optional</option>
+                                <option value="REQUIRED_DRAFT">
+                                  Required draft
+                                </option>
+                                <option value="REQUIRED">Required</option>
+                              </select>
+                              {message && (
+                                <FieldMessage
+                                  id={`${requirementPath}-error`}
+                                  role="alert"
+                                >
+                                  {message}
+                                </FieldMessage>
+                              )}
+                              {hasMigrationWarning && (
+                                <FieldMessage
+                                  id={`${requirementPath}-warning`}
+                                  role="note"
+                                  $tone="warning"
+                                >
+                                  Migration: required for new products only.
+                                </FieldMessage>
+                              )}
+                            </Field>
+                          );
+                        }}
+                      </form.Field>
+                      <form.Field name={multiValuedPath}>
+                        {(field) => {
+                          const message =
+                            serverFieldErrors[multiValuedPath]?.join(" ") ??
+                            (field.state.meta.isTouched
+                              ? validationMessage(field.state.meta.errors)
+                              : undefined);
+                          return (
+                            <Field>
+                              Multi-valued
+                              <select
+                                aria-invalid={Boolean(message)}
+                                aria-describedby={
+                                  message
+                                    ? `${multiValuedPath}-error`
+                                    : undefined
+                                }
+                                value={field.state.value ? "true" : "false"}
+                                onBlur={field.handleBlur}
+                                onChange={(event) => {
+                                  clearServerError(multiValuedPath);
+                                  field.handleChange(
+                                    event.target.value === "true",
+                                  );
+                                }}
+                              >
+                                <option value="false">No</option>
+                                <option value="true">Yes</option>
+                              </select>
+                              {message && (
+                                <FieldMessage
+                                  id={`${multiValuedPath}-error`}
+                                  role="alert"
+                                >
+                                  {message}
+                                </FieldMessage>
+                              )}
+                            </Field>
+                          );
+                        }}
+                      </form.Field>
                       {attribute.type === "DICTIONARY" && (
-                        <Field>
-                          Dictionary ID
-                          <input
-                            type="number"
-                            min="1"
-                            value={attribute.dictionaryId?.toString() ?? ""}
-                            onChange={(event) =>
-                              update({
-                                dictionaryId: event.target.value
-                                  ? Number(event.target.value)
-                                  : null,
-                              })
-                            }
-                          />
-                        </Field>
+                        <form.Field name={dictionaryIdPath}>
+                          {(field) => {
+                            const message =
+                              serverFieldErrors[dictionaryIdPath]?.join(" ") ??
+                              (field.state.meta.isTouched
+                                ? validationMessage(field.state.meta.errors)
+                                : undefined);
+                            return (
+                              <Field>
+                                Dictionary ID
+                                <input
+                                  type="number"
+                                  min="1"
+                                  aria-invalid={Boolean(message)}
+                                  aria-describedby={
+                                    message
+                                      ? `${dictionaryIdPath}-error`
+                                      : undefined
+                                  }
+                                  value={field.state.value?.toString() ?? ""}
+                                  onBlur={field.handleBlur}
+                                  onChange={(event) => {
+                                    clearServerError(dictionaryIdPath);
+                                    field.handleChange(
+                                      event.target.value
+                                        ? Number(event.target.value)
+                                        : null,
+                                    );
+                                  }}
+                                />
+                                {message && (
+                                  <FieldMessage
+                                    id={`${dictionaryIdPath}-error`}
+                                    role="alert"
+                                  >
+                                    {message}
+                                  </FieldMessage>
+                                )}
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
                       )}
                       {!attribute.id && (
                         <Button
                           type="button"
                           data-variant="danger"
-                          onClick={() =>
-                            setAttributes((current) =>
-                              current.filter(
-                                (_, itemIndex) => itemIndex !== index,
-                              ),
-                            )
-                          }
+                          onClick={() => {
+                            clearServerError();
+                            form.setFieldValue(
+                              "attributeDefinitions",
+                              (current) =>
+                                current.filter(
+                                  (_, itemIndex) => itemIndex !== index,
+                                ),
+                            );
+                          }}
                         >
                           Remove
                         </Button>
@@ -587,8 +1022,9 @@ function CategoryView({ categoryId, editing = false }: Props) {
                   <Button
                     type="button"
                     data-variant="secondary"
-                    onClick={() =>
-                      setAttributes((current) => [
+                    onClick={() => {
+                      clearServerError();
+                      form.setFieldValue("attributeDefinitions", (current) => [
                         ...current,
                         {
                           code: "",
@@ -597,8 +1033,8 @@ function CategoryView({ categoryId, editing = false }: Props) {
                           requirement: "OPTIONAL",
                           multiValued: false,
                         },
-                      ])
-                    }
+                      ]);
+                    }}
                   >
                     Add attribute
                   </Button>
@@ -607,7 +1043,11 @@ function CategoryView({ categoryId, editing = false }: Props) {
               <Actions style={{ marginTop: 20 }}>
                 <Button
                   type="submit"
-                  disabled={addCategory.isPending || editCategory.isPending}
+                  disabled={
+                    addCategory.isPending ||
+                    editCategory.isPending ||
+                    form.state.isSubmitting
+                  }
                 >
                   Save category
                 </Button>
@@ -686,20 +1126,20 @@ function CategoryView({ categoryId, editing = false }: Props) {
             <CategoryPathLinks categories={path ?? [category.data]} />
           </SummaryValue>
           <SummaryHint>
-            {category.data.parentId
-              ? (
-                  <>
-                    Parent:{" "}
-                    {path ? (
-                      <CategoryPathLinks categories={path.slice(0, -1)} />
-                    ) : (
-                      categoryOptions.find(
-                        (item) => item.id === category.data?.parentId,
-                      )?.path ?? "—"
-                    )}
-                  </>
-                )
-              : "Top-level category"}
+            {category.data.parentId ? (
+              <>
+                Parent:{" "}
+                {path ? (
+                  <CategoryPathLinks categories={path.slice(0, -1)} />
+                ) : (
+                  (categoryOptions.find(
+                    (item) => item.id === category.data?.parentId,
+                  )?.path ?? "—")
+                )}
+              </>
+            ) : (
+              "Top-level category"
+            )}
           </SummaryHint>
         </SummaryCard>
         <SummaryCard>
@@ -717,7 +1157,7 @@ function CategoryView({ categoryId, editing = false }: Props) {
         </SummaryCard>
       </SummaryGrid>
 
-      {error && <ErrorBox role="alert">{error}</ErrorBox>}
+      {pageError && <ErrorBox role="alert">{pageError}</ErrorBox>}
       {hasDraftRequired && (
         <Notice>
           This category tree has attributes in REQUIRED_DRAFT migration. Review

@@ -401,10 +401,29 @@ export const Field = styled.label`
     padding: 10px 11px;
   }
 
+  input[data-warning="true"],
+  select[data-warning="true"] {
+    border-color: #d6a64c;
+    box-shadow: 0 0 0 2px rgb(214 166 76 / 14%);
+  }
+
+  input[aria-invalid="true"],
+  select[aria-invalid="true"] {
+    border-color: #c6464f;
+    box-shadow: 0 0 0 2px rgb(198 70 79 / 12%);
+  }
+
   input[type="checkbox"] {
     margin-right: 7px;
     padding: 0;
   }
+`;
+
+export const FieldMessage = styled.span<{ $tone?: "error" | "warning" }>`
+  color: ${({ $tone }) => ($tone === "warning" ? "#976511" : "#b02f38")};
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.4;
 `;
 
 export const ErrorBox = styled.div`
